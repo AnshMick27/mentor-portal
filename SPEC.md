@@ -241,6 +241,12 @@ A web page cannot stop a student retyping an answer from another device, so the 
 - Mentors and viewers see archived students in an "Archived" group on `/mentor/students` (with the batch label) and archived tasks under an "Archived" filter on `/mentor/tasks`; both open read-only. Viewers cannot archive.
 - Download the Excel export before archiving: afterwards it only holds the new batch.
 
+### 8.12 Progress on a repeated task type
+- When a student has a counted (on-time, scored) result on a task and has done earlier tasks of the same type, the result shows "Your progress in <type>". It is worked out in the browser from submissions already stored: no AI call, no new data, no new Firestore writes.
+- Contents: the best score of each task of that type, oldest first, with the change since the previous one ("+1.5 since <task>"); for AI tasks, each criterion (matched by name) with its score now and last time, marked up, down or same; for coding tasks, tests passed now and last time; and which of last time's "improvements" points no longer appear ("Worked on since last time") or still appear ("Still to work on", matched by exact text after trimming and ignoring case).
+- Only counted attempts are compared (late and failed attempts never are, §6). With no earlier counted task of that type nothing is shown.
+- Student: on their task page, under the latest feedback. Mentors and viewers: the same block on each task in the student profile (`/mentor/students/[uid]`). Archived students see it on their archived tasks.
+
 ## 9. Code judge (GitHub Actions)
 
 Separate private repo, e.g. `<org>/mentor-portal-judge`. Template files live in this repo under `judge-repo/` and are copied over by Ansh.

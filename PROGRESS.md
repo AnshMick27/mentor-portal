@@ -192,9 +192,12 @@ Goal: make the portal safe and understandable for real students, let the mentor 
 - [ ] 🔒 **H13 — Archive the batch and add the new mentors (Ansh)**
   - Deploy rules (`firebase deploy --only firestore:rules`) and the app; download the Excel export; press "Archive this batch" on `/mentor`; add the new mentors' emails to `MENTOR_EMAILS` in Vercel (keep the current ones) and redeploy; new mentors sign in.
 
-- [ ] **T53 — Progress analysis on a repeat task type (asked by Ansh on 2026-12-15; scope waiting on Ansh's answer under "Questions for Ansh")**
-  - When a student's feedback arrives for a task whose type they have done before (e.g. their second resume task), the result shows "Your progress in <type>": earlier scores of that type with the change since last time, and which criteria went up or down.
-  - Acceptance: to be written once the scope is agreed.
+- [ ] **T53 — Progress on a repeated task type (SPEC §8.12, asked by Ansh on 2026-12-15; SPEC edited with his OK)**
+  - Pure `lib/progress/typeProgress.ts`: from one student's submissions + tasks, for a task: earlier tasks of the same type ordered by due date, each with its best counted score (`countsForScore`/`bestScore`), the change since the previous one, criterion deltas (best attempt now vs best attempt of the previous task, by name), coding passed/total, improvements worked on / still open. Returns undefined without an earlier counted task.
+  - `components/progress/TypeProgress.tsx` (mobile-first, uses `Score`, `StatusChip`, `Section`; up/down in words, not colour alone).
+  - Student task page: query own submissions of that type (`uid ==` + `type ==`, equality only, no new index, no rules change) and the tasks they belong to (published, or archived of their batch); block under the latest feedback.
+  - Mentor student profile: same block per task row, from the submissions and tasks the profile already loads (load more if an older task of that type is not loaded yet).
+  - Acceptance: unit tests (no earlier task → nothing; score change; criterion up/down/same/new; coding passed; improvements matched ignoring case; late and failed attempts ignored; order by due date), render tests for the block, the student page and the mentor profile. `npm run check` passes.
 
 - [ ] **T36 — Launch fixes**
   - Turn each "Launch feedback" line into a small task (T36a, T36b, …) in this list, most serious first, then do them one per iteration. Anything that would need a new feature or a SPEC change goes to "Questions for Ansh" instead.
@@ -557,7 +560,11 @@ Goal: students and mentors can log in with college Google accounts, get the righ
 (none)
 
 ## Questions for Ansh
-- T53 (progress analysis): should it be worked out from the scores and criteria already stored (instant, free), or should the AI also write a short "compared with last time" paragraph using the earlier answer (slower, uses AI quota)? Show it to the student only, or to mentors on the profile as well?
+(none open)
+
+### Answered by Ansh on 2026-12-15
+- Archiving (T52): build a real Archive feature; archived students keep read-only access to their history; current mentors stay and new ones are added to `MENTOR_EMAILS`.
+- T53 progress analysis: built only from the scores and feedback already stored (no AI call); mentors see it on the student profile too.
 
 ### Answered by Ansh on 2026-10-05
 - Anti-copying plan (T46a–T47) and the SPEC §8.9 edit: approved; flags only, never scored; 25-character insert limit.
