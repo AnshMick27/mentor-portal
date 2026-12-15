@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { TypeProgressView } from "@/components/progress/TypeProgress";
 import { AttemptList } from "@/components/student/SubmissionHistory";
 import { Button } from "@/components/ui/Button";
 import { cardClasses } from "@/components/ui/Card";
@@ -15,6 +16,7 @@ import { skillAverages } from "@/lib/dashboard/student";
 import { attemptsOnOtherTasks, PROFILE_STATE_LABEL, profileTaskRows, type ProfileTaskRow } from "@/lib/dashboard/profile";
 import type { StudentProfileData } from "@/lib/dashboard/profileQueries";
 import { formatIst } from "@/lib/dates/ist";
+import { typeProgress, type TypeProgress } from "@/lib/progress/typeProgress";
 import type { SubmissionView } from "@/lib/submissions/submissionDoc";
 import { TASK_TYPE_LABEL } from "@/lib/validation/task";
 
@@ -38,7 +40,7 @@ function ScoreStat({ label, value }: { label: string; value: number | undefined 
   );
 }
 
-function TaskRow({ row, now }: { row: ProfileTaskRow; now: Date }) {
+function TaskRow({ row, now, progress }: { row: ProfileTaskRow; now: Date; progress?: TypeProgress }) {
   return (
     <li>
       <Disclosure
@@ -63,6 +65,11 @@ function TaskRow({ row, now }: { row: ProfileTaskRow; now: Date }) {
             <EmptyState>No attempts.</EmptyState>
           ) : (
             <AttemptList submissions={row.attempts} now={now} audience="mentor" />
+          )}
+          {progress && (
+            <div className="mt-4">
+              <TypeProgressView progress={progress} audience="mentor" level={3} />
+            </div>
           )}
         </div>
       </Disclosure>
@@ -149,7 +156,7 @@ export function StudentProfile({
         ) : (
           <ul className="flex flex-col gap-3">
             {rows.map((row) => (
-              <TaskRow key={row.task.id} row={row} now={now} />
+              <TaskRow key={row.task.id} row={row} now={now} progress={typeProgress(row.task.id, data.tasks, submissions)} />
             ))}
           </ul>
         )}

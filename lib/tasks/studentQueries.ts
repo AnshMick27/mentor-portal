@@ -14,7 +14,7 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { submissionDocToView, type SubmissionView } from "@/lib/submissions/submissionDoc";
-import type { TaskDto } from "@/lib/validation/task";
+import type { TaskDto, TaskType } from "@/lib/validation/task";
 import { boardTasks } from "./studentBoard";
 import { taskDocToDto } from "./taskDoc";
 
@@ -73,6 +73,32 @@ export async function loadStudentBoard(
   ]);
   const tasks = taskSnapshot.docs.flatMap((d) => taskDocToDto(d.id, d.data()) ?? []);
   return { tasks: boardTasks(tasks), submissions: toViews(submissionSnapshot) };
+}
+
+/**
+ * The student's own attempts on every task of one type (T53, progress on a repeated type). Carries the uid filter the
+ * rules require; equality filters only, so no composite index.
+ */
+export function ownSubmissionsOfTypeQuery(db: Firestore, uid: string, type: TaskType) {
+  return query(collection(db, "submissions"), where("uid", "==", uid), where("type", "==", type), limit(SUBMISSION_LIMIT));
+}
+
+/**
+ * What "Your progress in <type>" needs (SPEC.md §8.12): the tasks of that type the student can see (published, or for an
+ * archived student their batch's) and their own attempts on that type. Two reads.
+ */
+export async function loadTypeHistory(
+  db: Firestore,
+  uid: string,
+  type: TaskType,
+  batch?: string,
+): Promise<{ tasks: TaskDto[]; submissions: SubmissionView[] }> {
+  const [taskSnapshot, submissionSnapshot] = await Promise.all([
+    getDocs(batch ? archivedTasksQuery(db, batch) : publishedTasksQuery(db)),
+    getDocs(ownSubmissionsOfTypeQuery(db, uid, type)),
+  ]);
+  const tasks = boardTasks(taskSnapshot.docs.flatMap((d) => taskDocToDto(d.id, d.data()) ?? []));
+  return { tasks: tasks.filter((task) => task.type === type), submissions: toViews(submissionSnapshot) };
 }
 
 /**

@@ -1,5 +1,6 @@
 import { Markdown } from "@/components/Markdown";
 import { SubmissionHistory } from "@/components/student/SubmissionHistory";
+import { TypeProgressView } from "@/components/progress/TypeProgress";
 import { TaskSubmitSection } from "@/components/student/TaskSubmitSection";
 import { ButtonLink } from "@/components/ui/Button";
 import { cardClasses } from "@/components/ui/Card";
@@ -10,6 +11,7 @@ import { Section } from "@/components/ui/Section";
 import { StatusChip } from "@/components/ui/StatusChip";
 import type { SubmissionView } from "@/lib/submissions/submissionDoc";
 import { submitAvailability } from "@/lib/submissions/availability";
+import type { TypeProgress } from "@/lib/progress/typeProgress";
 import { taskProgress } from "@/lib/tasks/studentBoard";
 import { LANGUAGE_LABEL, TASK_TYPE_LABEL, type TaskDto } from "@/lib/validation/task";
 import { progressText, taskChip } from "./taskStatus";
@@ -28,10 +30,13 @@ export function StudentTaskDetail({
   task,
   submissions,
   now,
+  typeProgress,
 }: {
   task: TaskDto;
   submissions: readonly SubmissionView[];
   now: Date;
+  /** Progress on this task type (T53); absent on a first task of a type, or while it loads. */
+  typeProgress?: TypeProgress;
 }) {
   const progress = taskProgress(submissions, now);
   const studentTask = { ...task, ...progress };
@@ -79,6 +84,7 @@ export function StudentTaskDetail({
       )}
 
       <TaskSubmitSection task={task} attemptsUsed={progress.attemptsUsed} now={now} submissions={submissions} />
+      {typeProgress && <TypeProgressView progress={typeProgress} audience="student" />}
       <SubmissionHistory submissions={submissions} now={now} />
     </article>
   );
