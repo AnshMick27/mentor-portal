@@ -34,7 +34,7 @@ export type TaskRoster = { total: number; submitted: SubmittedRow[]; notSubmitte
 
 export function rosterStudents(rows: readonly StudentRow[]): RosterStudent[] {
   return rows.flatMap((row) =>
-    row.onboarded && !row.removed && !row.pending && row.rollNo && row.branch ? [{ ...row, rollNo: row.rollNo, branch: row.branch }] : [],
+    row.onboarded && !row.removed && !row.pending && !row.archivedBatch && row.rollNo && row.branch ? [{ ...row, rollNo: row.rollNo, branch: row.branch }] : [],
   );
 }
 

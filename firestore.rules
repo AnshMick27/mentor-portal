@@ -26,6 +26,11 @@ service cloud.firestore {
       return get(userPath()).data.role;
     }
 
+    // A mentor archived this student's batch (T52a, SPEC §8.11): they still read their own history, read-only.
+    function archivedBatch() {
+      return get(userPath()).data.get('archivedBatch', '');
+    }
+
     function isStaff() {
       return isProvisioned() && role() in ['mentor', 'viewer'];
     }
@@ -40,7 +45,11 @@ service cloud.firestore {
     }
 
     match /tasks/{taskId} {
-      allow read: if isStaff() || (isProvisioned() && resource.data.status == 'published');
+      // Current batch: published tasks. An archived student: only the archived tasks of their own batch.
+      allow read: if isStaff()
+        || (isProvisioned() && archivedBatch() == '' && resource.data.status == 'published')
+        || (isProvisioned() && archivedBatch() != '' && resource.data.status == 'archived'
+            && resource.data.get('archivedBatch', '') == archivedBatch());
       allow write: if false;
     }
 
@@ -50,6 +59,12 @@ service cloud.firestore {
     }
 
     match /studentStats/{uid} {
+      allow read: if isSelf(uid) || isStaff();
+      allow write: if false;
+    }
+
+    // The frozen stats of an archived student (T52a); `studentStats` holds the current batch only.
+    match /archivedStudentStats/{uid} {
       allow read: if isSelf(uid) || isStaff();
       allow write: if false;
     }

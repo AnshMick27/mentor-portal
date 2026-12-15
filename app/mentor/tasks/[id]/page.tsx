@@ -8,10 +8,11 @@ import { MentorOnly } from "@/components/tasks/MentorOnly";
 import { TaskForm } from "@/components/tasks/TaskForm";
 import { StatusBadge } from "@/components/tasks/TaskList";
 import { ButtonLink } from "@/components/ui/Button";
+import { Note } from "@/components/ui/Note";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useApiQuery } from "@/components/useApiQuery";
 import { taskToForm } from "@/lib/tasks/taskForm";
-import { taskDtoSchema } from "@/lib/validation/task";
+import { isEditableTask, taskDtoSchema } from "@/lib/validation/task";
 
 const taskResponseSchema = z.object({ task: taskDtoSchema, hasSubmissions: z.boolean().default(false) });
 
@@ -39,14 +40,22 @@ function EditTask({ id }: { id: string }) {
           </ButtonLink>
         }
       />
-      <TaskForm
-        key={task.updatedAt}
-        mode="edit"
-        taskId={task.id}
-        initial={taskToForm(task)}
-        hasSubmissions={hasSubmissions}
-      />
-      <DeleteTask taskId={task.id} title={task.title} hasSubmissions={hasSubmissions} />
+      {isEditableTask(task) ? (
+        <>
+          <TaskForm
+            key={task.updatedAt}
+            mode="edit"
+            taskId={task.id}
+            initial={taskToForm(task)}
+            hasSubmissions={hasSubmissions}
+          />
+          <DeleteTask taskId={task.id} title={task.title} hasSubmissions={hasSubmissions} />
+        </>
+      ) : (
+        <Note tone="info">
+          This task is archived with {task.archivedBatch ?? "its batch"}, so it can&apos;t be changed or deleted.
+        </Note>
+      )}
     </>
   );
 }

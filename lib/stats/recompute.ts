@@ -19,7 +19,7 @@ function toUser(doc: Snapshot): StatsUser | undefined {
     console.error(`users/${doc.id} does not match the user schema; skipped in stats`);
     return undefined;
   }
-  const { name, role, onboarded, rollNo, branch, showOnLeaderboard, removed, pendingApproval } = parsed.data;
+  const { name, role, onboarded, rollNo, branch, showOnLeaderboard, removed, pendingApproval, archivedBatch } = parsed.data;
   return {
     uid: doc.id,
     name,
@@ -28,6 +28,7 @@ function toUser(doc: Snapshot): StatsUser | undefined {
     showOnLeaderboard,
     ...(removed === true ? { removed } : {}),
     ...(pendingApproval === true ? { pendingApproval } : {}),
+    ...(archivedBatch ? { archivedBatch } : {}),
     ...(rollNo ? { rollNo } : {}),
     ...(branch ? { branch } : {}),
   };
@@ -72,6 +73,8 @@ async function writeStudentStats(db: Firestore, user: StatsUser, tasks: StatsTas
  */
 async function writeTaskStats(db: Firestore, task: StatsTask, users: StatsUser[], views: SubmissionView[], now: Date) {
   const ref = db.collection("taskStats").doc(task.id);
+  // An archived task keeps the stats its batch left (T52a).
+  if (task.status === "archived") return;
   if (task.status !== "published") {
     await ref.delete();
     return;
@@ -95,11 +98,12 @@ export async function recomputeStudent(uid: string, now = new Date()): Promise<b
   return true;
 }
 
-/** Recomputes `taskStats/{taskId}`; deletes it for a draft or missing task. */
+/** Recomputes `taskStats/{taskId}`; deletes it for a draft or missing task, leaves an archived task's alone. */
 export async function recomputeTask(taskId: string, now = new Date()): Promise<void> {
   const db = getAdminDb();
   const snapshot = await db.collection("tasks").doc(taskId).get();
   const task = snapshot.exists ? toTask(snapshot) : undefined;
+  if (task?.status === "archived") return;
   if (!task || task.status !== "published") {
     await db.collection("taskStats").doc(taskId).delete();
     return;
@@ -125,6 +129,7 @@ export async function recomputeAll(now = new Date()): Promise<RecomputeAllResult
   const subs = views.map(toSubmission);
   const students = countedStudents(users);
   // A removed (or not yet approved) student's stats doc goes, so they leave dashboards, the leaderboard and the export.
+  // Archived students are not here: their stats moved to `archivedStudentStats` and are never touched again (T52a).
   const removed = users.filter((user) => user.removed === true || user.pendingApproval === true);
   await Promise.all([
     ...students.map((user) => writeStudentStats(db, user, tasks, subs, now)),

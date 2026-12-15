@@ -1,5 +1,6 @@
 import "server-only";
-import { jsonError, PENDING_MESSAGE, REMOVED_MESSAGE, WRONG_DOMAIN_MESSAGE } from "@/lib/api/errors";
+import { ARCHIVED_MESSAGE, jsonError, PENDING_MESSAGE, REMOVED_MESSAGE, WRONG_DOMAIN_MESSAGE } from "@/lib/api/errors";
+import { isArchivedUser } from "@/lib/archive/archivePlan";
 import { getServerEnv } from "@/lib/config/env";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 import { storedUserSchema, type Role, type UserProfile } from "@/lib/validation/user";
@@ -69,6 +70,8 @@ export async function requireUser(
 
   if (parsed.data.removed === true) return fail(403, REMOVED_MESSAGE);
   if (parsed.data.pendingApproval === true && !options.allowPending) return fail(403, PENDING_MESSAGE);
+  // An archived student reads their history through the rules only; every API route is closed to them (T52a).
+  if (parsed.data.role === "student" && isArchivedUser(parsed.data)) return fail(403, ARCHIVED_MESSAGE);
   if (!roles.includes(parsed.data.role)) return fail(403, "You do not have access to this.");
   return { ok: true, value: { uid, ...parsed.data } };
 }

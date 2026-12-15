@@ -142,14 +142,28 @@ Anyone with a college email can sign in and becomes a student. To take someone o
 Only mentors can remove or restore; viewers see the list read-only. Mentor and viewer accounts cannot be removed
 this way (see §6).
 
+### Archiving a batch (when a batch ends, before the next one starts)
+
+Archiving (SPEC §8.11) keeps everything but takes the old batch out of every dashboard, stat, leaderboard and export.
+Old students can still sign in and read their past tasks and feedback; they cannot submit.
+
+1. Download the **Excel export** from `/mentor` and keep it somewhere private. After archiving, the export holds only
+   the new batch, so this file is the batch's record (it is also the copy the yearly deletion below relies on).
+2. Approve or remove everyone in "Waiting for approval" who belongs to the old batch: pending students are NOT archived
+   (they are usually the next batch signing up early).
+3. Press **Archive this batch** on `/mentor` and give it a name such as `Batch 2026`. Every task (drafts too) and every
+   approved student is archived. If it stops halfway, press it again: it only archives what is left.
+4. New mentors: add their emails to `MENTOR_EMAILS` in Vercel (keep the current ones), Redeploy, and ask them to sign in.
+
 ### Deleting a graduated batch (once a year)
 
 The privacy page promises: "Your data is kept for one year after your batch graduates, then deleted." Put a
 calendar reminder one year after each batch's graduation, then:
 
-1. Download the **Excel export** and keep it somewhere private (it is the only copy left afterwards).
+1. Find the Excel export you downloaded before archiving the batch (it is the only copy left afterwards).
 2. Firebase console → Firestore: for every student of that batch, delete their `users/{uid}` and
-   `studentStats/{uid}` docs and every `submissions` and `drafts` doc with their `uid`. The portal has no bulk-delete button:
+   `studentStats/{uid}` (or `archivedStudentStats/{uid}`) docs and every `submissions` and `drafts` doc with their `uid`,
+   plus the batch's archived `tasks` (`archivedBatch` = its name) with their `taskStats` and `taskSecrets`. The portal has no bulk-delete button:
    for a whole batch, ask Claude for a one-off script that runs against the real project after you check its
    list of students.
 3. Firebase console → Authentication → Users: delete the same accounts.

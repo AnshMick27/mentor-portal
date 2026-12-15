@@ -145,9 +145,19 @@ export function computeStudentStats(
   };
 }
 
-/** Students who count for class stats: onboarded, not removed students (never mentors or viewers). */
+/**
+ * Students who count for class stats: onboarded, approved, not removed and not archived students (never mentors or
+ * viewers).
+ */
 export function countedStudents(users: readonly StatsUser[]): StatsUser[] {
-  return users.filter((user) => user.role === "student" && user.onboarded && user.removed !== true && user.pendingApproval !== true);
+  return users.filter(
+    (user) =>
+      user.role === "student" &&
+      user.onboarded &&
+      user.removed !== true &&
+      user.pendingApproval !== true &&
+      !user.archivedBatch,
+  );
 }
 
 /**

@@ -1,11 +1,15 @@
 import { z } from "zod";
 
 export const TASK_TYPES = ["coding", "resume", "intro_written", "scenario"] as const;
+/** What a mentor may set through the task API. */
 export const TASK_STATUSES = ["draft", "published"] as const;
+/** What a stored task may hold: `archived` is set only by archiving the batch (SPEC.md §8.11, T52a). */
+export const STORED_TASK_STATUSES = [...TASK_STATUSES, "archived"] as const;
 export const LANGUAGES = ["cpp", "java", "python"] as const;
 
 export type TaskType = (typeof TASK_TYPES)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
+export type StoredTaskStatus = (typeof STORED_TASK_STATUSES)[number];
 export type Language = (typeof LANGUAGES)[number];
 
 /** Task ids in URLs: letters, digits, `_` and `-` only (auto ids qualify), so nothing odd reaches Firestore. */
@@ -171,7 +175,10 @@ export const taskDtoSchema = z.object({
   description: z.string(),
   dueAt: z.string(),
   lateUntil: z.string().optional(),
-  status: z.enum(TASK_STATUSES),
+  status: z.enum(STORED_TASK_STATUSES),
+  /** Set with status `archived` (T52a): the batch label and when it was archived. */
+  archivedBatch: z.string().optional(),
+  archivedAt: z.string().optional(),
   maxAttempts: z.number(),
   coding: codingSchema.optional(),
   /** Only in the mentor API's replies (from `taskSecrets`), never in Firestore task docs. */
@@ -181,3 +188,10 @@ export const taskDtoSchema = z.object({
   updatedAt: z.string(),
 });
 export type TaskDto = z.infer<typeof taskDtoSchema>;
+
+/** A task a mentor can still edit: anything not archived (T52a). */
+export type EditableTaskDto = TaskDto & { status: TaskStatus };
+
+export function isEditableTask(task: TaskDto): task is EditableTaskDto {
+  return task.status !== "archived";
+}

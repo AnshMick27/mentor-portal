@@ -13,6 +13,8 @@ export type StudentRow = {
   removed: boolean;
   /** Waiting for a mentor's approval (T48); absent = approved. */
   pending?: boolean;
+  /** The batch label once a mentor archived this student (T52a); absent = current batch. */
+  archivedBatch?: string;
   /** When the account was created (first sign-in); missing on very old docs. */
   joinedAt?: Date;
 };
@@ -23,7 +25,7 @@ const userDocSchema = storedUserSchema.extend({ createdAt: timestampLike.optiona
 export function toStudentRow(uid: string, data: unknown): StudentRow | undefined {
   const parsed = userDocSchema.safeParse(data);
   if (!parsed.success || parsed.data.role !== "student") return undefined;
-  const { name, email, rollNo, branch, onboarded, removed, pendingApproval, createdAt } = parsed.data;
+  const { name, email, rollNo, branch, onboarded, removed, pendingApproval, archivedBatch, createdAt } = parsed.data;
   return {
     uid,
     name,
@@ -31,6 +33,7 @@ export function toStudentRow(uid: string, data: unknown): StudentRow | undefined
     onboarded,
     removed: removed === true,
     ...(pendingApproval === true ? { pending: true } : {}),
+    ...(archivedBatch ? { archivedBatch } : {}),
     ...(rollNo ? { rollNo } : {}),
     ...(branch ? { branch } : {}),
     ...(createdAt ? { joinedAt: createdAt.toDate() } : {}),
@@ -44,13 +47,22 @@ export function searchStudents(rows: readonly StudentRow[], search: string): Stu
   return rows.filter((row) => [row.name, row.email, row.rollNo ?? ""].some((field) => field.toLowerCase().includes(needle)));
 }
 
-/** Waiting for approval (T48), active and removed students, each by name. A removed student is only under removed. */
-export function splitStudents(rows: readonly StudentRow[]): { pending: StudentRow[]; active: StudentRow[]; removed: StudentRow[] } {
+/**
+ * Waiting for approval (T48), active, removed and archived (T52a) students, each by name. A removed student is only
+ * under removed; an archived one only under archived.
+ */
+export function splitStudents(rows: readonly StudentRow[]): {
+  pending: StudentRow[];
+  active: StudentRow[];
+  removed: StudentRow[];
+  archived: StudentRow[];
+} {
   const byName = (a: StudentRow, b: StudentRow) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email);
   return {
-    pending: rows.filter((row) => !row.removed && row.pending === true).sort(byName),
-    active: rows.filter((row) => !row.removed && row.pending !== true).sort(byName),
+    pending: rows.filter((row) => !row.removed && !row.archivedBatch && row.pending === true).sort(byName),
+    active: rows.filter((row) => !row.removed && !row.archivedBatch && row.pending !== true).sort(byName),
     removed: rows.filter((row) => row.removed).sort(byName),
+    archived: rows.filter((row) => !row.removed && row.archivedBatch).sort(byName),
   };
 }
 

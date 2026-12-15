@@ -3,7 +3,9 @@ import { Timestamp } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { taskDocToDto } from "@/lib/tasks/taskDoc";
 import {
+  isEditableTask,
   taskInputSchema,
+  type EditableTaskDto,
   type TaskDto,
   type TaskInput,
   type TaskPatch,
@@ -19,6 +21,10 @@ export type TaskResult = { ok: true; task: TaskDto } | TaskError;
 export type TaskUpdateResult = { ok: true; task: TaskDto; affectsStats: boolean } | TaskError;
 
 const NOT_FOUND: TaskError = { ok: false, status: 404, message: "Task not found." };
+
+export const ARCHIVED_TASK = "This task is archived with its batch, so it can't be changed or deleted.";
+/** Archived tasks are kept as their batch left them (T52a, SPEC.md §8.11). */
+const ARCHIVED: TaskError = { ok: false, status: 409, message: ARCHIVED_TASK };
 
 function tasks() {
   return getAdminDb().collection("tasks");
@@ -105,7 +111,7 @@ export async function createTask(task: ValidTask, createdBy: string): Promise<Ta
 }
 
 /** Applies a patch to a stored task, giving a full task to re-validate with `taskInputSchema`. */
-export function mergeTaskPatch(existing: TaskDto, patch: TaskPatch): TaskInput {
+export function mergeTaskPatch(existing: EditableTaskDto, patch: TaskPatch): TaskInput {
   const { title, description, dueAt, status, maxAttempts } = existing;
   const type = patch.type ?? existing.type;
   // A coding task changed to another type drops its coding settings unless the patch sends new ones.
@@ -128,6 +134,7 @@ export async function deleteTask(id: string): Promise<{ ok: true } | TaskError> 
   return db.runTransaction(async (tx): Promise<{ ok: true } | TaskError> => {
     const snapshot = await tx.get(ref);
     if (!snapshot.exists) return NOT_FOUND;
+    if (snapshot.data()?.status === "archived") return ARCHIVED;
     tx.delete(ref);
     tx.delete(db.collection("taskStats").doc(id));
     tx.delete(db.collection("taskSecrets").doc(id));
@@ -144,6 +151,7 @@ export async function updateTask(id: string, patch: TaskPatch): Promise<TaskUpda
     const [snapshot, secret] = await Promise.all([tx.get(ref), tx.get(secretRef)]);
     const stored = snapshot.exists ? taskDocToDto(id, snapshot.data()) : undefined;
     if (!stored) return NOT_FOUND;
+    if (!isEditableTask(stored)) return ARCHIVED;
     const notes: unknown = secret.data()?.gradingNotes;
     const existing = typeof notes === "string" && notes ? { ...stored, gradingNotes: notes } : stored;
 

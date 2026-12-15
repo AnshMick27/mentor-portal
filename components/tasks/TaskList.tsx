@@ -13,6 +13,7 @@ import { formatIst } from "@/lib/dates/ist";
 import { TASK_TYPE_LABEL, type TaskDto } from "@/lib/validation/task";
 
 export function StatusBadge({ status }: { status: TaskDto["status"] }) {
+  if (status === "archived") return <StatusChip tone="neutral">Archived</StatusChip>;
   return status === "published" ? (
     <StatusChip tone="success">Published</StatusChip>
   ) : (
@@ -33,13 +34,18 @@ export function TaskListHeader({ canEdit }: { canEdit: boolean }) {
 
 type Filter = "all" | TaskDto["status"];
 
-const FILTER_LABEL: Record<Filter, string> = { all: "All", published: "Published", draft: "Drafts" };
+const FILTER_LABEL: Record<Filter, string> = { all: "All", published: "Published", draft: "Drafts", archived: "Archived" };
 
-/** Tasks shown for a filter and a title search (case-insensitive, trimmed). */
+/**
+ * Tasks shown for a filter and a title search (case-insensitive, trimmed). "All" means the current batch: archived
+ * tasks (T52a) show only under their own filter.
+ */
 export function filterTasks(tasks: readonly TaskDto[], filter: Filter, search: string): TaskDto[] {
   const needle = search.trim().toLowerCase();
   return tasks.filter(
-    (task) => (filter === "all" || task.status === filter) && (needle === "" || task.title.toLowerCase().includes(needle)),
+    (task) =>
+      (filter === "all" ? task.status !== "archived" : task.status === filter) &&
+      (needle === "" || task.title.toLowerCase().includes(needle)),
   );
 }
 
@@ -95,8 +101,14 @@ export function TaskList({ tasks, canEdit }: { tasks: TaskDto[]; canEdit: boolea
       <EmptyState action={canEdit && <ButtonLink href="/mentor/tasks/new">Create your first task</ButtonLink>}>No tasks yet.</EmptyState>
     );
   }
-  const published = tasks.filter((task) => task.status === "published").length;
-  const counts: Record<Filter, number> = { all: tasks.length, published, draft: tasks.length - published };
+  const count = (status: TaskDto["status"]) => tasks.filter((task) => task.status === status).length;
+  const archived = count("archived");
+  const counts: Record<Filter, number> = {
+    all: tasks.length - archived,
+    published: count("published"),
+    draft: count("draft"),
+    archived,
+  };
   const shown = filterTasks(tasks, filter, search);
   return (
     <section className="flex flex-col gap-4">
@@ -124,7 +136,7 @@ export function TaskList({ tasks, canEdit }: { tasks: TaskDto[]; canEdit: boolea
           />
         </label>
         <div role="group" aria-label="Show" className="flex gap-1">
-          {(Object.keys(FILTER_LABEL) as Filter[]).map((key) => (
+          {(Object.keys(FILTER_LABEL) as Filter[]).filter((key) => key !== "archived" || archived > 0).map((key) => (
             <button
               key={key}
               type="button"

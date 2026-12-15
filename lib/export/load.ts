@@ -28,8 +28,9 @@ export async function loadExportInput(): Promise<ExportInput> {
 
   const students: ExportStudent[] = users.docs.flatMap((doc) => {
     const parsed = storedUserSchema.safeParse(doc.data());
-    if (!parsed.success || !parsed.data.onboarded || parsed.data.removed === true || parsed.data.pendingApproval === true) return [];
-    const user = parsed.data;
+    const user = parsed.success ? parsed.data : undefined;
+    // Only the current batch: not removed, approved, not archived (T52a).
+    if (!user || !user.onboarded || user.removed === true || user.pendingApproval === true || user.archivedBatch) return [];
     const s = statsByUid.get(doc.id);
     return [
       {

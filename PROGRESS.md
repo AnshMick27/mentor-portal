@@ -169,6 +169,33 @@ Goal: make the portal safe and understandable for real students, let the mentor 
   - Task status cards show "Late work until …" between the due date and the late cutoff, and "Closed" after it (`taskPhase`, from `lateCutoff`). Closed tasks stay, with their numbers, but move below open and late ones.
   - Acceptance: `taskPhase` boundaries (due date, default and custom cutoff), row order, render test for both chips.
 
+- [x] **T52a — Archiving a batch, server side (SPEC §8.11, asked by Ansh on 2026-12-15; SPEC edited with his OK)**
+  - Data: `archived` in task statuses with `archivedBatch`/`archivedAt`; `archivedBatch`/`archivedAt`/`archivedBy` on users (validation schemas, stored types).
+  - `lib/archive/archiveBatch.ts` + `POST /api/archive` (mentor only, strict zod `{ label }` 1–40 chars, trimmed): archives every not-archived task and every approved, not removed, not archived student in chunked batched writes (≤ 400 per batch), then `recomputeAll`; replies `{ tasks, students, label }`.
+  - `requireUser` refuses an archived student (403 `ARCHIVED_MESSAGE`) everywhere except `/api/me`; `/api/me` returns the profile with `archivedBatch` and never clears it.
+  - Left out of new-batch numbers: `countedStudents`, export, roster, leaderboard skip archived students; `recomputeAll` neither rewrites nor deletes an archived student's `studentStats`; archived tasks already drop out (status is no longer published). `PATCH`/`DELETE /api/tasks/[id]` on an archived task → 409.
+  - Rules: published tasks readable only by not-archived provisioned users; archived tasks by staff or an archived student with the same `archivedBatch`.
+  - Acceptance: unit tests for the archive plan (which tasks/students change, pending/removed/staff untouched, re-run changes nothing), API tests (mentor 200, viewer/student 403, bad label 400, archived student 403 on submit, task PATCH/DELETE 409), stats tests (archived student kept out and stats untouched), rules tests for both task read paths. `npm run check` passes.
+
+- [ ] **T52b — Archiving, mentor screens**
+  - "Archive this batch" card at the bottom of the mentor dashboard (mentor only): label field, reminder to download the Excel export first, named inline confirm ("Archive N tasks and N students as …?"), success note with the counts.
+  - `/mentor/students`: "Archived" group (collapsed, batch chip) after Active; archived rows have no Remove/Approve. Student profile shows an "Archived · label" chip.
+  - `/mentor/tasks`: the "Archived" filter and the read-only archived task page (a Note instead of the form) came early in T52a; give the page an "Archived · label" chip and polish.
+  - Submissions page of an archived task: `submissionRoster` counts only current-batch students, so an archived task's roster comes out empty. Count the students whose `archivedBatch` equals the task's instead.
+  - Acceptance: render tests for the card and confirm, the Archived group, the filter and the read-only task page.
+
+- [ ] **T52c — Archiving, archived student screens**
+  - `/student` for an archived student: info note "Your batch (label) has been archived. You can look at your past tasks and feedback, but you can't submit anything new." over their frozen stats and latest feedback; no "This week"/"Next steps"/leaderboard.
+  - My tasks lists the archived tasks of their batch (`status == "archived"` and `archivedBatch ==` theirs); the task page shows the description, attempts and feedback with no submit form ("This task is archived").
+  - Acceptance: render tests for the home note, the task list query and the task page without a form.
+
+- [ ] 🔒 **H13 — Archive the batch and add the new mentors (Ansh)**
+  - Deploy rules (`firebase deploy --only firestore:rules`) and the app; download the Excel export; press "Archive this batch" on `/mentor`; add the new mentors' emails to `MENTOR_EMAILS` in Vercel (keep the current ones) and redeploy; new mentors sign in.
+
+- [ ] **T53 — Progress analysis on a repeat task type (asked by Ansh on 2026-12-15; scope waiting on Ansh's answer under "Questions for Ansh")**
+  - When a student's feedback arrives for a task whose type they have done before (e.g. their second resume task), the result shows "Your progress in <type>": earlier scores of that type with the change since last time, and which criteria went up or down.
+  - Acceptance: to be written once the scope is agreed.
+
 - [ ] **T36 — Launch fixes**
   - Turn each "Launch feedback" line into a small task (T36a, T36b, …) in this list, most serious first, then do them one per iteration. Anything that would need a new feature or a SPEC change goes to "Questions for Ansh" instead.
   - Acceptance: per sub-task, as written when it is split.
@@ -524,12 +551,13 @@ Goal: students and mentors can log in with college Google accounts, get the righ
 - 2026-10-10 — T49 — Late work closes: `lateUntil` on tasks (schema, stored Timestamp, PATCH `null` clears), `LATE_GRACE_DAYS` = 7 and `lateCutoff()` in `lib/validation/task.ts`; `startSubmission` refuses after the cutoff with `closedMessage` (shared with `submitAvailability`, which now closes the form and returns `lateUntil`); `LateNote` shows "Late work is accepted until …"; TaskForm field with the default in its hint. Export untouched (all published tasks already). 10 new tests; 3 T44 render/availability tests moved inside the 7-day window.
 - 2026-10-10 — T50 — Scenario tasks: `scenario` in TASK_TYPES (default 3 attempts, purple tag, chart line, "Scenario avg" export column, mentor class averages), `gradingNotes` on the task input (scenario only, blank = none) stored in `taskSecrets` by `taskStore` (create in a transaction, update/delete alongside the task) and returned by the mentor API only; `lib/ai/rubrics/scenario.json`; `buildPrompt(..., context)` puts the question in `<question>` and the notes in the system prompt; feedback route passes the task description (read in the submit transaction) and `getGradingNotes`; `isTypedAnswer` drives integrity and drafts; `ScenarioSubmitForm` (`scenarioCharError`); TaskForm "Scenario grading" card. 17 new unit tests, 5 rules tests. No rules change (catch-all already denies `taskSecrets`).
 - 2026-10-10 — T51 — Closed tasks on the mentor dashboard: `taskPhase(task, now)` (open / late / closed via `lateCutoff`) in `lib/dashboard/mentor.ts`; `taskStatusRows` takes `now`, adds `phase` and sorts closed rows last (stable); `MentorDashboardView` takes `now` and shows a "Late work until …" or "Closed" chip. 4 new unit tests.
+- 2026-12-15 — T52a — Archiving a batch, server side (SPEC §8.11, new; SPEC edited with Ansh's OK): `archived` task status (`STORED_TASK_STATUSES`; mentors still only set draft/published, `isEditableTask` guard) with `archivedBatch`/`archivedAt`; `archivedBatch` on users; `lib/archive/archivePlan.ts` (schema, who/what gets archived, chunking) + `archiveBatch.ts` (chunked transactions that re-read each doc, so a re-run finishes a half run; `studentStats` moves to `archivedStudentStats`) + `POST /api/archive` (mentor). `requireUser` refuses archived students everywhere but `/api/me`; `countedStudents`, export, roster and the student list leave them out; recompute leaves archived tasks' `taskStats` alone; PATCH/DELETE of an archived task → 409. Rules: published tasks only for not-archived users, archived tasks for staff or the same batch, `archivedStudentStats` self/staff. Task list got the Archived filter ("All" = current batch) and the edit page a read-only note early. RUNBOOK: archiving steps, yearly deletion updated. 18 unit/API tests, 7 rules tests. Rules changed: deploy them at H13.
 
 ## Blockers
 (none)
 
 ## Questions for Ansh
-(none open)
+- T53 (progress analysis): should it be worked out from the scores and criteria already stored (instant, free), or should the AI also write a short "compared with last time" paragraph using the earlier answer (slower, uses AI quota)? Show it to the student only, or to mentors on the profile as well?
 
 ### Answered by Ansh on 2026-10-05
 - Anti-copying plan (T46a–T47) and the SPEC §8.9 edit: approved; flags only, never scored; 25-character insert limit.

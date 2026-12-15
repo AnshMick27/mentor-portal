@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyTaskForm, formToTaskInput, taskToForm, taskToPatch } from "@/lib/tasks/taskForm";
-import { taskInputSchema, type TaskDto } from "@/lib/validation/task";
+import { taskInputSchema, type EditableTaskDto } from "@/lib/validation/task";
 
 const coding = {
   problemSlug: "two-sum",
@@ -9,7 +9,7 @@ const coding = {
   timeLimitMs: 1500,
 };
 
-const codingDto: TaskDto = {
+const codingDto: EditableTaskDto = {
   id: "t1",
   title: "Two sum",
   type: "coding",

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
+import * as archiveSchemas from "@/lib/archive/archivePlan";
 import * as configSchemas from "@/lib/validation/config";
 import * as onboardingSchemas from "@/lib/validation/onboarding";
 import * as submissionSchemas from "@/lib/validation/submission";
@@ -37,7 +38,7 @@ function handlers(source: string): { method: string; body: string }[] {
   return out;
 }
 
-const schemas: Record<string, unknown> = { ...configSchemas, ...onboardingSchemas, ...submissionSchemas, ...taskSchemas };
+const schemas: Record<string, unknown> = { ...archiveSchemas, ...configSchemas, ...onboardingSchemas, ...submissionSchemas, ...taskSchemas };
 
 /** True for a zod object that rejects unknown keys (strictObject), looking through refinements and pipes. */
 function isStrict(schema: z.ZodType): boolean {

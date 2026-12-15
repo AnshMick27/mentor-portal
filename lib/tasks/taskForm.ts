@@ -1,5 +1,5 @@
 import { fromIstInputValue, toIstInputValue } from "@/lib/dates/ist";
-import type { Language, TaskDto, TaskInput, TaskPatch, TaskStatus, TaskType, ValidTask } from "@/lib/validation/task";
+import type { EditableTaskDto, Language, TaskInput, TaskPatch, TaskStatus, TaskType, ValidTask } from "@/lib/validation/task";
 
 /** Everything the task form edits, as the inputs hold it (strings), before validation. */
 export type TaskFormState = {
@@ -38,7 +38,7 @@ export function emptyTaskForm(): TaskFormState {
   };
 }
 
-export function taskToForm(task: TaskDto): TaskFormState {
+export function taskToForm(task: EditableTaskDto): TaskFormState {
   const empty = emptyTaskForm();
   return {
     title: task.title,

@@ -22,6 +22,12 @@ export const storedUserSchema = z.object({
   removed: z.boolean().optional(),
   /** New students wait for a mentor (T48, SPEC §8.10). Absent = approved (everyone who signed up before T48). */
   pendingApproval: z.boolean().optional(),
+  /**
+   * Set when a mentor archives the batch (T52a, SPEC §8.11): the batch label. An archived student reads their own
+   * history but cannot submit and leaves every new-batch number. Absent = current batch. `archivedAt`/`archivedBy`
+   * are server-only bookkeeping.
+   */
+  archivedBatch: z.string().optional(),
 });
 export type StoredUser = z.infer<typeof storedUserSchema>;
 

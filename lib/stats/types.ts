@@ -1,5 +1,5 @@
 import type { SubmissionStatus } from "@/lib/validation/submission";
-import type { TaskStatus, TaskType } from "@/lib/validation/task";
+import type { StoredTaskStatus, TaskType } from "@/lib/validation/task";
 import type { Branch, Role } from "@/lib/validation/user";
 
 /** One point of a student's progress: the best score for one task, `at` = when that best attempt was made. */
@@ -34,7 +34,7 @@ export type TaskStatsFields = {
 };
 
 /** The task fields the stats need (dates already converted from Timestamps). */
-export type StatsTask = { id: string; type: TaskType; status: TaskStatus; dueAt: Date };
+export type StatsTask = { id: string; type: TaskType; status: StoredTaskStatus; dueAt: Date };
 
 /** The user fields the stats need. */
 export type StatsUser = {
@@ -49,6 +49,8 @@ export type StatsUser = {
   removed?: boolean;
   /** Waiting for a mentor's approval: left out of every stat (T48). */
   pendingApproval?: boolean;
+  /** Archived with an earlier batch: left out of every stat, their stats are frozen (T52a). */
+  archivedBatch?: string;
 };
 
 /** The submission fields the stats need. */

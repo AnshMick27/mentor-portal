@@ -80,13 +80,15 @@ rollNo?: string, branch?: Branch, onboarded: boolean,
 showOnLeaderboard: boolean (default false), createdAt,
 removed?: boolean, removedAt?, removedBy? (uid)   // set by a mentor; see §8.8
 pendingApproval?: boolean, approvedAt?, approvedBy? (uid)   // new students wait for a mentor; see §8.10
+archivedBatch?: string, archivedAt?, archivedBy? (uid)   // set when a mentor archives the batch; see §8.11
 ```
 Branch = `CSE | IT | CSIT | CSE-AIML | CY | CSE-DS | EC | ME | OTHER`
 
 `tasks/{taskId}`
 ```
 title, type: "coding"|"resume"|"intro_written"|"scenario",
-description (markdown), dueAt, status: "draft"|"published",
+description (markdown), dueAt, status: "draft"|"published"|"archived",
+archivedBatch?: string, archivedAt?  (set together with status "archived"; see §8.11),
 lateUntil?  (last moment late work is accepted; absent = dueAt + 7 days; never before dueAt),
 maxAttempts (default: coding 5, resume 3, intro_written 3, scenario 3),
 createdBy (uid), createdAt, updatedAt,
@@ -137,6 +139,8 @@ needsAttention: boolean, needsAttentionReason?: string,
 updatedAt
 ```
 
+`archivedStudentStats/{uid}` — the `studentStats` doc of an archived student, moved here when the batch is archived (plus `archivedBatch`); never recomputed. Keeps `studentStats` to the current batch (§8.11).
+
 `taskStats/{taskId}`: `submittedCount, notSubmittedUids[], avgScore, updatedAt, similarPairs?: {uidA, uidB, submissionIdA, submissionIdB, percent}[]` (code and intro tasks; see §8.9)
 
 `config/app`: `leaderboardEnabled: boolean (default false)`
@@ -152,11 +156,11 @@ Needs-attention rule: missed ≥ 2 of the last 4 tasks that are past due, OR ave
 1. Clients have NO write access to any collection. `firestore.rules` denies all writes.
 2. Read rules:
    - `users/{uid}`: the user themself, or mentor/viewer.
-   - `tasks`: any provisioned user if `status == "published"`; mentor/viewer see all.
+   - `tasks`: any provisioned, not archived user if `status == "published"`; an archived student if `status == "archived"` and the task's `archivedBatch` equals their own; mentor/viewer see all.
    - `submissions`: only the owning student, or mentor/viewer.
-   - `studentStats/{uid}`: that student, or mentor/viewer.
+   - `studentStats/{uid}` and `archivedStudentStats/{uid}`: that student, or mentor/viewer.
    - `taskStats`, `config`: mentor/viewer only (students read `config/app` only if needed for leaderboard flag — expose via API instead).
-   - "Provisioned user" = a `users/{uid}` doc exists (created by the server only after the domain check), is not `removed` and is not `pendingApproval`. A removed or pending user reads nothing; `requireUser` refuses a removed user (403) and a pending one (403) on every route except onboarding.
+   - "Provisioned user" = a `users/{uid}` doc exists (created by the server only after the domain check), is not `removed` and is not `pendingApproval`. A removed or pending user reads nothing; `requireUser` refuses a removed user (403) and a pending one (403) on every route except onboarding. An archived student is provisioned (reads their own user doc, submissions and stats, §8.11) but `requireUser` refuses them (403) on every route except `/api/me`.
    - Everything else: denied.
 3. Every API route: verify ID token with Admin SDK → check `email_verified` and domain → load role from `users/{uid}` → authorise. Use one shared helper (`requireUser(roles)`).
 4. Secrets (service account, AI keys, GitHub token, webhook secret) exist only in server env vars. Nothing secret uses the `NEXT_PUBLIC_` prefix. `.env*` files are git-ignored (except `.env.example`).
@@ -228,6 +232,14 @@ A web page cannot stop a student retyping an answer from another device, so the 
 - A pending student signs in and onboards as usual, then sees only `/pending`: a "Waiting for approval" alert, a "Check again" button and Sign out. They cannot read tasks, submissions or stats (rules and `requireUser`), have no `studentStats`, and are left out of every dashboard, stat, leaderboard and export, like a removed student.
 - `/mentor/students` lists them in a "Waiting for approval" group first, with Approve and Remove (Remove = §8.8). The mentor dashboard shows how many are waiting, linked to that list. Viewers see both, read-only.
 - `POST /api/students/[uid]/approve` (mentor only; staff accounts → 400): deletes `pendingApproval`, sets `approvedAt`/`approvedBy`, then recomputes stats. Approving an approved student changes nothing. A removed student stays removed until restored (restore keeps them pending if they were never approved).
+
+### 8.11 Archiving a batch
+- When a batch ends, a mentor archives it so new mentors and students start clean. Nothing is deleted (deletion stays the yearly RUNBOOK step).
+- `POST /api/archive` (mentor only) with a label (1–40 characters, e.g. "Batch 2026"): every task not yet archived (draft or published) gets `status: "archived"`, `archivedBatch` and `archivedAt`; every approved, not removed, not yet archived student gets `archivedBatch`, `archivedAt` and `archivedBy`. Pending and removed students and staff are not touched. Then stats are recomputed. The reply gives the counts.
+- Archived tasks leave the student board and every dashboard, stat, leaderboard and export (they are no longer published). Their `taskStats` stay as they were. They cannot be edited, published, deleted or submitted to (`PATCH`/`DELETE /api/tasks/[id]` → 409).
+- Archived students can still sign in, read-only: their own past tasks (the archived tasks of their batch), attempts, feedback and frozen `studentStats` (recompute never changes or deletes them). They cannot submit, cannot see new-batch tasks, and are left out of every new-batch dashboard, stat, leaderboard and export. Signing in again never un-archives them; there is no un-archive in v1.
+- Mentors and viewers see archived students in an "Archived" group on `/mentor/students` (with the batch label) and archived tasks under an "Archived" filter on `/mentor/tasks`; both open read-only. Viewers cannot archive.
+- Download the Excel export before archiving: afterwards it only holds the new batch.
 
 ## 9. Code judge (GitHub Actions)
 
