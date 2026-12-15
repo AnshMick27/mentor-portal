@@ -11,16 +11,21 @@ import { loadStudentDashboard } from "@/lib/dashboard/studentQueries";
 import { getClientDb } from "@/lib/firebase/client";
 
 export default function StudentHomePage() {
-  const { uid, name } = useSignedInProfile();
-  const load = useCallback(() => loadStudentDashboard(getClientDb(), uid, new Date()), [uid]);
+  const { uid, name, archivedBatch } = useSignedInProfile();
+  const load = useCallback(() => loadStudentDashboard(getClientDb(), uid, new Date(), archivedBatch), [uid, archivedBatch]);
   const { state, reload } = useAsyncData(load, "Could not load your dashboard. Please try again.");
   return (
     <>
-      <PageHeader title={`Hi, ${name}`} tabTitle="Home" subtitle="What is due this week, and how you are doing." />
+      <PageHeader
+        title={`Hi, ${name}`}
+        tabTitle="Home"
+        subtitle={archivedBatch ? "Your past feedback and numbers." : "What is due this week, and how you are doing."}
+      />
       {state.status === "ready" ? (
         <div className="flex flex-col gap-8">
-          <StudentDashboard data={state.data} />
-          <StudentLeaderboard />
+          <StudentDashboard data={state.data} archivedBatch={archivedBatch} />
+          {/* The leaderboard belongs to the current batch (T52c). */}
+          {!archivedBatch && <StudentLeaderboard />}
         </div>
       ) : (
         <QueryStatus state={state} onRetry={reload} loadingLabel="Loading your dashboard…" />

@@ -18,7 +18,10 @@ export function closedMessage(task: Pick<TaskDto, "dueAt" | "lateUntil">): strin
  * Whether the student may submit now. Mirrors the server: the attempt limit closes the form; after the due date it
  * stays open as late, feedback-only work until `lateCutoff`, then closes. The server still enforces all three.
  */
+export const ARCHIVED_TASK_REASON = "This task is archived with your batch. It no longer takes submissions.";
+
 export function submitAvailability(task: TaskDto, attemptsUsed: number, now: Date): SubmitAvailability {
+  if (task.status === "archived") return { open: false, reason: ARCHIVED_TASK_REASON };
   const attemptsLeft = task.maxAttempts - attemptsUsed;
   if (attemptsLeft <= 0) return { open: false, reason: `You have used all ${task.maxAttempts} attempts for this task.` };
   const cutoff = lateCutoff(task);

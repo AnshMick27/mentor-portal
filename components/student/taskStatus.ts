@@ -11,7 +11,8 @@ const FULL_SCORE = 10;
  * need me?": retrying is how students improve, so a submitted task that is still open says "Can improve".
  */
 export function taskChip(task: StudentTask, now: Date): TaskChip {
-  const pastDue = Date.parse(task.dueAt) < now.getTime();
+  // An archived task (T52c) is over, whatever its due date.
+  const pastDue = task.status === "archived" || Date.parse(task.dueAt) < now.getTime();
   const attemptsLeft = task.maxAttempts - task.attemptsUsed;
   // Only late work (T44): it gets feedback but the task still counts as missed.
   if (task.lateOnly) return { tone: "danger", label: "Missed · sent late" };

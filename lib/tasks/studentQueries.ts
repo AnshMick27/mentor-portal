@@ -15,7 +15,7 @@ import {
 } from "firebase/firestore";
 import { submissionDocToView, type SubmissionView } from "@/lib/submissions/submissionDoc";
 import type { TaskDto } from "@/lib/validation/task";
-import { publishedOnly } from "./studentBoard";
+import { boardTasks } from "./studentBoard";
 import { taskDocToDto } from "./taskDoc";
 
 const TASK_LIMIT = 200;
@@ -58,21 +58,28 @@ function toViews(snapshot: QuerySnapshot): SubmissionView[] {
   return snapshot.docs.flatMap((d) => submissionDocToView(d.id, d.data()) ?? []);
 }
 
-/** Published tasks plus all of the student's own submissions, for the student board. */
+/**
+ * Published tasks plus all of the student's own submissions, for the student board. `batch` = an archived student's
+ * batch label (T52c): then their batch's archived tasks instead.
+ */
 export async function loadStudentBoard(
   db: Firestore,
   uid: string,
+  batch?: string,
 ): Promise<{ tasks: TaskDto[]; submissions: SubmissionView[] }> {
   const [taskSnapshot, submissionSnapshot] = await Promise.all([
-    getDocs(publishedTasksQuery(db)),
+    getDocs(batch ? archivedTasksQuery(db, batch) : publishedTasksQuery(db)),
     getDocs(ownSubmissionsQuery(db, uid)),
   ]);
   const tasks = taskSnapshot.docs.flatMap((d) => taskDocToDto(d.id, d.data()) ?? []);
-  return { tasks: publishedOnly(tasks), submissions: toViews(submissionSnapshot) };
+  return { tasks: boardTasks(tasks), submissions: toViews(submissionSnapshot) };
 }
 
-/** One published task, or undefined if missing, a draft, or not readable. */
-export async function loadStudentTask(db: Firestore, taskId: string): Promise<TaskDto | undefined> {
+/**
+ * One published task, or undefined if missing, a draft, or not readable. For an archived student (`batch`, T52c): one
+ * archived task of their batch instead (the rules refuse every other).
+ */
+export async function loadStudentTask(db: Firestore, taskId: string, batch?: string): Promise<TaskDto | undefined> {
   let task: TaskDto | undefined;
   try {
     const snapshot = await getDoc(doc(db, "tasks", taskId));
@@ -81,6 +88,7 @@ export async function loadStudentTask(db: Firestore, taskId: string): Promise<Ta
     // Drafts are unreadable for students, which looks the same as "not found" to them.
     if (!(error instanceof FirebaseError && error.code === "permission-denied")) throw error;
   }
+  if (batch) return task?.status === "archived" && task.archivedBatch === batch ? task : undefined;
   return task?.status === "published" ? task : undefined;
 }
 

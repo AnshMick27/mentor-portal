@@ -13,7 +13,7 @@ import {
 import { tasksThisWeek } from "@/lib/dashboard/student";
 import { submissionDocToView, type SubmissionView } from "@/lib/submissions/submissionDoc";
 import { summarizeByTask, type StudentTask } from "@/lib/tasks/studentBoard";
-import { publishedTasksQuery } from "@/lib/tasks/studentQueries";
+import { archivedTasksQuery, publishedTasksQuery } from "@/lib/tasks/studentQueries";
 import { taskDocToDto } from "@/lib/tasks/taskDoc";
 import { storedStudentStatsSchema, type StoredStudentStats } from "@/lib/validation/stats";
 import type { TaskDto } from "@/lib/validation/task";
@@ -47,11 +47,12 @@ async function loadOwnSubmissionsForTasks(db: Firestore, uid: string, taskIds: s
   return snapshots.flatMap(toViews);
 }
 
-async function loadOwnStats(db: Firestore, uid: string): Promise<StoredStudentStats | undefined> {
-  const snapshot = await getDoc(doc(db, "studentStats", uid));
+async function loadOwnStats(db: Firestore, uid: string, archived: boolean): Promise<StoredStudentStats | undefined> {
+  const collectionName = archived ? "archivedStudentStats" : "studentStats";
+  const snapshot = await getDoc(doc(db, collectionName, uid));
   if (!snapshot.exists()) return undefined;
   const parsed = storedStudentStatsSchema.safeParse(snapshot.data());
-  if (!parsed.success) console.error(`studentStats/${uid} does not match the stats schema`);
+  if (!parsed.success) console.error(`${collectionName}/${uid} does not match the stats schema`);
   return parsed.success ? parsed.data : undefined;
 }
 
@@ -66,14 +67,16 @@ export type StudentDashboardData = {
 /**
  * Everything the student home screen shows, in a handful of reads: published tasks, the student's attempts on
  * this week's tasks only, their 3 newest results, and their precomputed stats doc (SPEC.md §8.5, §11).
+ * An archived student (`batch`, T52c): their batch's archived tasks, their frozen stats, and nothing due.
  */
-export async function loadStudentDashboard(db: Firestore, uid: string, now: Date): Promise<StudentDashboardData> {
+export async function loadStudentDashboard(db: Firestore, uid: string, now: Date, batch?: string): Promise<StudentDashboardData> {
   const [taskSnapshot, latestSnapshot, stats] = await Promise.all([
-    getDocs(publishedTasksQuery(db)),
+    getDocs(batch ? archivedTasksQuery(db, batch) : publishedTasksQuery(db)),
     getDocs(latestResultsQuery(db, uid)),
-    loadOwnStats(db, uid),
+    loadOwnStats(db, uid, Boolean(batch)),
   ]);
   const tasks = taskSnapshot.docs.flatMap((d) => taskDocToDto(d.id, d.data()) ?? []);
+  if (batch) return { tasks, week: [], latest: toViews(latestSnapshot), ...(stats ? { stats } : {}) };
   const weekIds = tasksThisWeek(tasks, new Map(), now).map((task) => task.id);
   const weekSubmissions = await loadOwnSubmissionsForTasks(db, uid, weekIds);
   return {

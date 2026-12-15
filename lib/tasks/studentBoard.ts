@@ -18,6 +18,14 @@ export function publishedOnly(tasks: TaskDto[]): TaskDto[] {
   return tasks.filter((task) => task.status === "published");
 }
 
+/**
+ * What the board lists: published tasks, plus archived ones (T52c), which only an archived student ever loads (their
+ * batch's, by the rules and `loadStudentBoard`). Never drafts.
+ */
+export function boardTasks(tasks: TaskDto[]): TaskDto[] {
+  return tasks.filter((task) => task.status === "published" || task.status === "archived");
+}
+
 /** Progress for one task's submissions: attempts that count (errors excluded) and the best finished score. */
 export function taskProgress(submissions: readonly SubmissionLike[], now: Date): TaskProgress {
   const best = bestScore(submissions);
@@ -56,9 +64,10 @@ export function groupStudentTasks(
   now: Date,
 ): StudentBoard {
   const board: StudentBoard = { dueSoon: [], submitted: [], missed: [] };
-  for (const task of publishedOnly(tasks)) {
+  for (const task of boardTasks(tasks)) {
     const view: StudentTask = { ...task, ...(progress.get(task.id) ?? NO_PROGRESS) };
-    const open = Date.parse(task.dueAt) >= now.getTime();
+    // An archived task is never open again, whatever its due date.
+    const open = task.status !== "archived" && Date.parse(task.dueAt) >= now.getTime();
     if (open && view.attemptsUsed < task.maxAttempts) board.dueSoon.push(view);
     else if (view.attemptsUsed > 0 && !view.lateOnly) board.submitted.push(view);
     else board.missed.push(view);

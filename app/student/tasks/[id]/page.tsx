@@ -25,8 +25,11 @@ function Loading({ state, onRetry }: { state: Parameters<typeof QueryStatus>[0][
 
 export default function StudentTaskPage({ params }: PageProps<"/student/tasks/[id]">) {
   const { id } = use(params);
-  const { uid } = useSignedInProfile();
-  const load = useCallback(async () => (isValidTaskId(id) ? loadStudentTask(getClientDb(), id) : undefined), [id]);
+  const { uid, archivedBatch } = useSignedInProfile();
+  const load = useCallback(
+    async () => (isValidTaskId(id) ? loadStudentTask(getClientDb(), id, archivedBatch) : undefined),
+    [id, archivedBatch],
+  );
   const { state, reload } = useAsyncData(load, "Could not load this task. Please try again.");
   const hasTask = state.status === "ready" && state.data !== undefined;
   const history = useOwnTaskSubmissions(uid, id, hasTask);

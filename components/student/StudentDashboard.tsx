@@ -1,6 +1,7 @@
 import { cardClasses, CardLink } from "@/components/ui/Card";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Note } from "@/components/ui/Note";
 import { formatScore } from "@/components/ui/Score";
 import { Section } from "@/components/ui/Section";
 import { TextLink } from "@/components/ui/TextLink";
@@ -90,12 +91,31 @@ function LatestResult({ submission, task }: { submission: SubmissionView; task?:
  * The student home screen (SPEC.md §8.5). Presentational: the page loads the data. Order follows the students' first
  * question, "what is due?" (UX-04): this week, next steps, latest feedback, then the numbers and the chart.
  */
-export function StudentDashboard({ data, now = new Date() }: { data: StudentDashboardData; now?: Date }) {
+/**
+ * The student home. `archivedBatch` (T52c): the student's batch was archived, so only their past feedback and numbers
+ * show, under a note; nothing is due and there are no next steps.
+ */
+export function StudentDashboard({
+  data,
+  now = new Date(),
+  archivedBatch,
+}: {
+  data: StudentDashboardData;
+  now?: Date;
+  archivedBatch?: string;
+}) {
   const taskById = new Map(data.tasks.map((task) => [task.id, task]));
   const nextSteps = dashboardNextSteps(data.stats);
   const primaryId = primaryWeekTaskId(data.week);
   return (
     <div className="flex flex-col gap-8">
+      {archivedBatch && (
+        <Note tone="info" title={`Your batch (${archivedBatch}) has been archived`}>
+          You can look at your past tasks and feedback, but you can&apos;t submit anything new.{" "}
+          <TextLink href="/student/tasks">See your past tasks</TextLink>
+        </Note>
+      )}
+      {!archivedBatch && (
       <Section
         title="This week"
         action={
@@ -114,7 +134,9 @@ export function StudentDashboard({ data, now = new Date() }: { data: StudentDash
           </ul>
         )}
       </Section>
+      )}
 
+      {!archivedBatch && (
       <Section title="Next steps">
         {nextSteps.length === 0 ? (
           <EmptyState>Your next steps appear here after your first resume or intro feedback.</EmptyState>
@@ -128,6 +150,7 @@ export function StudentDashboard({ data, now = new Date() }: { data: StudentDash
           </ol>
         )}
       </Section>
+      )}
 
       <Section title="Latest feedback">
         {data.latest.length === 0 ? (

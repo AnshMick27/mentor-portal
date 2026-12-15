@@ -11,12 +11,12 @@ import { groupStudentTasks, summarizeByTask } from "@/lib/tasks/studentBoard";
 import { loadStudentBoard } from "@/lib/tasks/studentQueries";
 
 export default function StudentTasksPage() {
-  const { uid } = useSignedInProfile();
-  const load = useCallback(() => loadStudentBoard(getClientDb(), uid), [uid]);
+  const { uid, archivedBatch } = useSignedInProfile();
+  const load = useCallback(() => loadStudentBoard(getClientDb(), uid, archivedBatch), [uid, archivedBatch]);
   const { state, reload } = useAsyncData(load, "Could not load your tasks. Please try again.");
   return (
     <>
-      <PageHeader title="My tasks" />
+      <PageHeader title="My tasks" subtitle={archivedBatch ? `Your tasks from ${archivedBatch}, read-only.` : undefined} />
       {state.status === "ready" ? (
         <Board data={state.data} />
       ) : (
