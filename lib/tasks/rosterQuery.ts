@@ -37,7 +37,7 @@ export async function loadTaskRoster(db: Firestore, taskId: string): Promise<Tas
   if (stats && !stats.success) console.error(`taskStats/${taskId} does not match the stats schema`);
   return {
     task,
-    students: rosterStudents(studentRows),
+    students: rosterStudents(studentRows, task.status === "archived" ? task.archivedBatch : undefined),
     submissions: submissionSnapshot.docs.flatMap((d) => submissionDocToView(d.id, d.data()) ?? []),
     ...(stats?.success && stats.data.similarPairs ? { similarPairs: stats.data.similarPairs } : {}),
   };

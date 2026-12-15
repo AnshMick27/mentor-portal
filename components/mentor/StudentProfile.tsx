@@ -98,7 +98,13 @@ export function StudentProfile({
         <PageHeader
           title={user.name}
           back={{ href: "/mentor/students", label: "Students" }}
-          badge={user.removed === true ? <StatusChip tone="danger">Removed</StatusChip> : undefined}
+          badge={
+            user.removed === true ? (
+              <StatusChip tone="danger">Removed</StatusChip>
+            ) : user.archivedBatch ? (
+              <StatusChip tone="neutral">Archived · {user.archivedBatch}</StatusChip>
+            ) : undefined
+          }
           subtitle={
             <>
               <p>
@@ -117,7 +123,14 @@ export function StudentProfile({
         </Note>
       )}
 
-      {stats?.needsAttention && (
+      {user.archivedBatch && user.removed !== true && (
+        <Note tone="neutral">
+          Archived with {user.archivedBatch}: these are the tasks and numbers of that batch, kept as they were. This student
+          can still sign in to read their past work but cannot submit, and is left out of the current dashboards and export.
+        </Note>
+      )}
+
+      {stats?.needsAttention && !user.archivedBatch && (
         <Note tone="warning">Needs attention: {stats.needsAttentionReason ?? "flagged"}</Note>
       )}
 

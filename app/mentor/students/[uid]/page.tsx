@@ -56,7 +56,8 @@ function LoadedProfile({ data, onChanged }: { data: StudentProfileData; onChange
         loadingMore={loadingMore}
         onLoadMore={() => void loadMore()}
         actions={
-          viewer.role === "mentor" ? (
+          // An archived student's access stays as their batch left it (T52b).
+          viewer.role === "mentor" && !(data.user.archivedBatch && data.user.removed !== true) ? (
             <RemoveStudentButton uid={data.uid} name={data.user.name} removed={data.user.removed === true} onChanged={onChanged} />
           ) : undefined
         }

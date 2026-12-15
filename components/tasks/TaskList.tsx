@@ -12,8 +12,8 @@ import { StatusChip } from "@/components/ui/StatusChip";
 import { formatIst } from "@/lib/dates/ist";
 import { TASK_TYPE_LABEL, type TaskDto } from "@/lib/validation/task";
 
-export function StatusBadge({ status }: { status: TaskDto["status"] }) {
-  if (status === "archived") return <StatusChip tone="neutral">Archived</StatusChip>;
+export function StatusBadge({ status, batch }: { status: TaskDto["status"]; batch?: string }) {
+  if (status === "archived") return <StatusChip tone="neutral">{batch ? `Archived · ${batch}` : "Archived"}</StatusChip>;
   return status === "published" ? (
     <StatusChip tone="success">Published</StatusChip>
   ) : (
@@ -58,6 +58,8 @@ function Chevron() {
 }
 
 function TaskRow({ task, canEdit }: { task: TaskDto; canEdit: boolean }) {
+  // Published and archived tasks (T52b) have a submissions page; drafts have none.
+  const hasRoster = task.status !== "draft";
   const body = (
     <span className="flex items-start justify-between gap-3">
       <span className="flex min-w-0 flex-col gap-1">
@@ -67,8 +69,8 @@ function TaskRow({ task, canEdit }: { task: TaskDto; canEdit: boolean }) {
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-3">
-        <StatusBadge status={task.status} />
-        {(canEdit || task.status === "published") && <Chevron />}
+        <StatusBadge status={task.status} batch={task.archivedBatch} />
+        {(canEdit || hasRoster) && <Chevron />}
       </span>
     </span>
   );
@@ -78,12 +80,12 @@ function TaskRow({ task, canEdit }: { task: TaskDto; canEdit: boolean }) {
     <li className="flex flex-col">
       {canEdit ? (
         <CardLink href={`/mentor/tasks/${task.id}`}>{body}</CardLink>
-      ) : task.status === "published" ? (
+      ) : hasRoster ? (
         <CardLink href={submissionsHref}>{body}</CardLink>
       ) : (
         <div className={cardClasses({ className: "flex flex-col gap-1" })}>{body}</div>
       )}
-      {canEdit && task.status === "published" && (
+      {canEdit && hasRoster && (
         <TextLink href={submissionsHref} className="inline-flex min-h-11 items-center gap-1 self-start px-4 text-sm">
           See who submitted <span aria-hidden="true">→</span>
         </TextLink>

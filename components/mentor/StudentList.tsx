@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cardClasses } from "@/components/ui/Card";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { inputClasses } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -25,15 +26,17 @@ function Row({ row, canEdit, onChanged }: { row: StudentRow; canEdit: boolean; o
           {row.rollNo ?? "No roll number"} · {row.branch ?? "—"}
           {row.joinedAt && <> · Joined {formatIst(row.joinedAt.toISOString())}</>}
         </span>
-        {(row.removed || !row.onboarded || row.pending === true) && (
+        {(row.removed || !row.onboarded || row.pending === true || row.archivedBatch) && (
           <span className="mt-1 flex flex-wrap gap-2">
             {row.removed && <StatusChip tone="danger">Removed</StatusChip>}
+            {row.archivedBatch && !row.removed && <StatusChip tone="neutral">Archived · {row.archivedBatch}</StatusChip>}
             {row.pending === true && !row.removed && <StatusChip tone="info">Waiting for approval</StatusChip>}
             {!row.onboarded && <StatusChip tone="warning">Onboarding not finished</StatusChip>}
           </span>
         )}
       </div>
-      {canEdit && (
+      {/* An archived student's account is kept as their batch left it (T52b): nothing to approve or remove. */}
+      {canEdit && !(row.archivedBatch && !row.removed) && (
         <div className="flex shrink-0 flex-wrap items-start gap-2 self-start sm:max-w-xs sm:self-center">
           {row.pending === true && !row.removed && <ApproveStudentButton uid={row.uid} name={row.name} onChanged={onChanged} />}
           <RemoveStudentButton uid={row.uid} name={row.name} removed={row.removed} onChanged={onChanged} />
@@ -85,7 +88,7 @@ export function StudentListHeader({ canEdit }: { canEdit: boolean }) {
 /** Every student account, searchable; mentors approve new students (T48), remove and restore; viewers only read (T34b). */
 export function StudentList({ rows, canEdit, onChanged }: { rows: StudentRow[]; canEdit: boolean; onChanged: () => void }) {
   const [search, setSearch] = useState("");
-  const { pending, active, removed } = splitStudents(searchStudents(rows, search));
+  const { pending, active, removed, archived } = splitStudents(searchStudents(rows, search));
   return (
     <div className="flex flex-col gap-6">
       <label className="flex flex-col gap-1 text-sm font-medium">
@@ -121,6 +124,21 @@ export function StudentList({ rows, canEdit, onChanged }: { rows: StudentRow[]; 
         canEdit={canEdit}
         onChanged={onChanged}
       />
+      {archived.length > 0 && (
+        <Section title="Archived" count={archived.length}>
+          <Disclosure
+            summary={`Show ${archived.length} archived ${archived.length === 1 ? "student" : "students"} from earlier batches`}
+            className={cardClasses({ padding: "sm" })}
+            summaryClassName="text-sm font-medium"
+          >
+            <ul className="mt-3 flex flex-col gap-3">
+              {archived.map((row) => (
+                <Row key={row.uid} row={row} canEdit={canEdit} onChanged={onChanged} />
+              ))}
+            </ul>
+          </Disclosure>
+        </Section>
+      )}
     </div>
   );
 }

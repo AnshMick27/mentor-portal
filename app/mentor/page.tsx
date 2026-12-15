@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { useSignedInProfile } from "@/components/auth/AuthProvider";
+import { ArchiveBatch } from "@/components/mentor/ArchiveBatch";
 import { ExportButton } from "@/components/mentor/ExportButton";
 import { LeaderboardSetting } from "@/components/mentor/LeaderboardSetting";
 import { MentorDashboard } from "@/components/mentor/MentorDashboard";
@@ -30,6 +31,7 @@ export default function MentorHomePage() {
           <QueryStatus state={state} onRetry={reload} loadingLabel="Loading the dashboard…" />
         )}
         {profile.role === "mentor" && <LeaderboardSetting />}
+        {profile.role === "mentor" && <ArchiveBatch onArchived={reload} />}
       </div>
     </>
   );

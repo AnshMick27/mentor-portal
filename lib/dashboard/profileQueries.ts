@@ -12,7 +12,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { submissionDocToView, type SubmissionView } from "@/lib/submissions/submissionDoc";
-import { publishedTasksQuery } from "@/lib/tasks/studentQueries";
+import { archivedTasksQuery, publishedTasksQuery } from "@/lib/tasks/studentQueries";
 import { taskDocToDto } from "@/lib/tasks/taskDoc";
 import { storedStudentStatsSchema, type StoredStudentStats } from "@/lib/validation/stats";
 import type { TaskDto } from "@/lib/validation/task";
@@ -62,9 +62,11 @@ export async function loadStudentProfile(db: Firestore, uid: string): Promise<St
   const parsedUser = userSnapshot.exists() ? storedUserSchema.safeParse(userSnapshot.data()) : undefined;
   if (!parsedUser?.success || parsedUser.data.role !== "student") return undefined;
 
+  // An archived student (T52b): their frozen stats and their batch's tasks instead of the current batch's.
+  const batch = parsedUser.data.archivedBatch;
   const [statsSnapshot, taskSnapshot, firstPage] = await Promise.all([
-    getDoc(doc(db, "studentStats", uid)),
-    getDocs(publishedTasksQuery(db)),
+    getDoc(doc(db, batch ? "archivedStudentStats" : "studentStats", uid)),
+    getDocs(batch ? archivedTasksQuery(db, batch) : publishedTasksQuery(db)),
     loadSubmissionPage(db, uid),
   ]);
   const parsedStats = statsSnapshot.exists() ? storedStudentStatsSchema.safeParse(statsSnapshot.data()) : undefined;

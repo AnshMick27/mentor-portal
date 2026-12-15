@@ -31,6 +31,14 @@ export function publishedTasksQuery(db: Firestore) {
   return query(collection(db, "tasks"), where("status", "==", "published"), limit(TASK_LIMIT));
 }
 
+/**
+ * The archived tasks of one batch (T52b/T52c): what an archived student reads (the rules check both filters) and what a
+ * mentor sees on that student's profile. Equality filters only: no composite index.
+ */
+export function archivedTasksQuery(db: Firestore, batch: string) {
+  return query(collection(db, "tasks"), where("status", "==", "archived"), where("archivedBatch", "==", batch), limit(TASK_LIMIT));
+}
+
 export function ownSubmissionsQuery(db: Firestore, uid: string) {
   return query(collection(db, "submissions"), where("uid", "==", uid), limit(SUBMISSION_LIMIT));
 }

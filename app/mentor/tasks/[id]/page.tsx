@@ -31,9 +31,9 @@ function EditTask({ id }: { id: string }) {
   return (
     <>
       <PageHeader
-        title="Edit task"
+        title={isEditableTask(task) ? "Edit task" : task.title}
         back={back}
-        badge={<StatusBadge status={task.status} />}
+        badge={<StatusBadge status={task.status} batch={task.archivedBatch} />}
         actions={
           <ButtonLink href={`/mentor/tasks/${task.id}/submissions`} variant="secondary">
             Submissions

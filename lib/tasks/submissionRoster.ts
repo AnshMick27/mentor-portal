@@ -32,9 +32,13 @@ export type NotSubmittedRow = {
 
 export type TaskRoster = { total: number; submitted: SubmittedRow[]; notSubmitted: NotSubmittedRow[] };
 
-export function rosterStudents(rows: readonly StudentRow[]): RosterStudent[] {
+/**
+ * The students a task's roster counts. `batch` = the archived task's batch label (T52b): then that batch's archived
+ * students; without it, the current batch (never archived students).
+ */
+export function rosterStudents(rows: readonly StudentRow[], batch?: string): RosterStudent[] {
   return rows.flatMap((row) =>
-    row.onboarded && !row.removed && !row.pending && !row.archivedBatch && row.rollNo && row.branch ? [{ ...row, rollNo: row.rollNo, branch: row.branch }] : [],
+    row.onboarded && !row.removed && !row.pending && row.archivedBatch === batch && row.rollNo && row.branch ? [{ ...row, rollNo: row.rollNo, branch: row.branch }] : [],
   );
 }
 
