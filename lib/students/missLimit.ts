@@ -29,3 +29,25 @@ export function missCountdown(missedCount: number): MissCountdown {
   const tone: ChipTone = missed === 0 ? "success" : left === 1 ? "warning" : "neutral";
   return { missed, left, overLimit, tone, label: `Missed ${missed} · ${left} ${left === 1 ? "miss" : "misses"} left` };
 }
+
+/** What the student reads on their home screen (T54b): a title and one plain sentence. */
+export function studentMissMessage(countdown: MissCountdown): { title: string; body: string } {
+  const rule = `If you miss the deadline of more than ${MISS_LIMIT} tasks, you will be removed from the process and the group. Work sent after the deadline does not count as on time.`;
+  if (countdown.overLimit) {
+    return {
+      title: `You have missed ${countdown.missed} deadlines`,
+      body: `That is more than the ${MISS_LIMIT} allowed. Talk to your mentor.`,
+    };
+  }
+  if (countdown.left === 0) {
+    return {
+      title: `You have missed ${countdown.missed} deadlines: no misses left`,
+      body: "Missing one more deadline will remove you from the process and the group.",
+    };
+  }
+  const more = `${countdown.left} more ${countdown.left === 1 ? "deadline" : "deadlines"}`;
+  return {
+    title: countdown.missed === 0 ? `No missed deadlines: you can miss at most ${more}` : `Missed ${countdown.missed}: you can miss ${more}`,
+    body: rule,
+  };
+}

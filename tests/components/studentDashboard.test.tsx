@@ -63,6 +63,32 @@ const full: StudentDashboardData = {
 const NOW = new Date("2026-10-01T06:00:00Z"); // 11:30 am IST, two days before the tasks are due
 const render = (data: StudentDashboardData) => renderToStaticMarkup(<StudentDashboard data={data} now={NOW} />);
 
+describe("StudentDashboard miss countdown (T54b)", () => {
+  const withMissed = (missedCount: number): StudentDashboardData => ({ ...full, stats: full.stats && { ...full.stats, missedCount } });
+
+  it("tells the student how many more deadlines they can miss, and the rule", () => {
+    const html = render(full);
+    expect(html).toContain("Missed 1: you can miss 2 more deadlines");
+    expect(html).toContain("more than 3 tasks, you will be removed from the process and the group");
+    expect(html.indexOf("you can miss 2 more")).toBeLessThan(html.indexOf("This week"));
+    expect(render(withMissed(0))).toContain("No missed deadlines: you can miss at most 3 more deadlines");
+    expect(render(withMissed(2))).toContain("Missed 2: you can miss 1 more deadline<");
+  });
+
+  it("warns loudly with no misses left and over the limit", () => {
+    const last = render(withMissed(3));
+    expect(last).toContain("You have missed 3 deadlines: no misses left");
+    expect(last).toContain('role="alert"');
+    expect(render(withMissed(5))).toContain("That is more than the 3 allowed. Talk to your mentor.");
+  });
+
+  it("is not shown without stats or for an archived student", () => {
+    expect(render({ ...full, stats: undefined })).not.toContain("deadlines");
+    const archived = renderToStaticMarkup(<StudentDashboard data={full} now={NOW} archivedBatch="Batch 2025" />);
+    expect(archived).not.toContain("you can miss");
+  });
+});
+
 describe("StudentDashboard", () => {
   it("shows summary numbers, skill averages and this week's tasks with their state", () => {
     const html = render(full);

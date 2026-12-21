@@ -8,6 +8,7 @@ import { TextLink } from "@/components/ui/TextLink";
 import { dashboardNextSteps, skillAverages } from "@/lib/dashboard/student";
 import type { StudentDashboardData } from "@/lib/dashboard/studentQueries";
 import { formatIst } from "@/lib/dates/ist";
+import { missCountdown, studentMissMessage } from "@/lib/students/missLimit";
 import type { SubmissionView } from "@/lib/submissions/submissionDoc";
 import type { StudentTask } from "@/lib/tasks/studentBoard";
 import { TASK_TYPE_LABEL, type TaskDto } from "@/lib/validation/task";
@@ -36,6 +37,18 @@ function Summary({ stats }: { stats: StudentDashboardData["stats"] }) {
         <Stat key={skill.type} label={skill.label} value={formatScore(skill.average)} />
       ))}
     </dl>
+  );
+}
+
+/** How many more main deadlines the student can miss before removal (T54b). */
+function MissCountdownNote({ missedCount }: { missedCount: number }) {
+  const countdown = missCountdown(missedCount);
+  const { title, body } = studentMissMessage(countdown);
+  const tone = countdown.missed === 0 ? "info" : countdown.left <= 1 ? (countdown.left === 0 ? "danger" : "warning") : "neutral";
+  return (
+    <Note tone={tone} title={title}>
+      {body}
+    </Note>
   );
 }
 
@@ -115,6 +128,7 @@ export function StudentDashboard({
           <TextLink href="/student/tasks">See your past tasks</TextLink>
         </Note>
       )}
+      {!archivedBatch && data.stats && <MissCountdownNote missedCount={data.stats.missedCount} />}
       {!archivedBatch && (
       <Section
         title="This week"
