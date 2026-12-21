@@ -5,7 +5,7 @@ Placement-prep portal for final-year students: tasks, auto-checked coding, AI fe
 ## Read first
 - `SPEC.md` — the single source of truth for features, data model, security and stack.
 - `PROGRESS.md` — what is done and what comes next.
-- `LOOP.md` — how each build iteration works (one task per iteration).
+- `LOOP.md` — how each build iteration works (one task per iteration). Its rules apply to loop iterations; direct requests from Ansh take precedence.
 - `NOTES.md` — gotchas learned in earlier iterations.
 
 ## Commands
