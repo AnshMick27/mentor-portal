@@ -12,7 +12,7 @@ Placement-prep portal for final-year students: tasks, auto-checked coding, AI fe
 - `npm run dev` — local dev server
 - `npm run check` — typecheck + lint + unit tests + Firestore rules tests (must pass before any commit)
 - `npm run build` — production build
-- `npm run seed` — demo data into the local emulator (after T11)
+- `npm run seed` — demo data into the local emulators (start them first with `npm run emulators`)
 
 ## Non-negotiables (full list in SPEC.md §7)
 - Clients never write to Firestore; all writes go through API routes using `requireUser`.
