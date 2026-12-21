@@ -53,6 +53,32 @@ describe("StudentList", () => {
   });
 });
 
+describe("StudentList miss countdown", () => {
+  const counted: StudentRow[] = [
+    { uid: "c1", name: "On Track", email: "ok@college.ac.in", onboarded: true, removed: false, missedCount: 0 },
+    { uid: "c2", name: "Close Call", email: "close@college.ac.in", onboarded: true, removed: false, missedCount: 3 },
+    { uid: "c3", name: "Too Many", email: "many@college.ac.in", onboarded: true, removed: false, missedCount: 4 },
+    { uid: "c4", name: "Gone Student", email: "gone@college.ac.in", onboarded: true, removed: true, missedCount: 5 },
+    { uid: "c5", name: "Old Batch", email: "old@college.ac.in", onboarded: true, removed: false, archivedBatch: "Batch 2025", missedCount: 6 },
+    { uid: "c6", name: "New Signup", email: "new@college.ac.in", onboarded: true, removed: false, pending: true },
+  ];
+
+  it("shows how many misses each active student has left", () => {
+    const html = renderToStaticMarkup(<StudentList rows={counted} canEdit onChanged={noop} />);
+    expect(html).toContain("Missed 0 · 3 misses left");
+    expect(html).toContain("Missed 3 · no misses left");
+    expect(html).toContain("Over the limit: missed 4 (more than 3)");
+  });
+
+  it("shows no countdown for removed, archived or waiting students, or without stats", () => {
+    const html = renderToStaticMarkup(<StudentList rows={counted} canEdit onChanged={noop} />);
+    expect(html).not.toContain("missed 5");
+    expect(html).not.toContain("missed 6");
+    expect(html.match(/misses left|no misses left|Over the limit/g)).toHaveLength(3);
+    expect(renderToStaticMarkup(<StudentList rows={rows} canEdit onChanged={noop} />)).not.toContain("misses left");
+  });
+});
+
 describe("RemoveStudentControls", () => {
   const props = { name: "Outsider Ravi", removed: false, onStart: noop, onCancel: noop, onConfirm: noop };
 

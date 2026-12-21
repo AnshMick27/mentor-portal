@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { TypeProgressView } from "@/components/progress/TypeProgress";
+import { MissCountdownChip } from "@/components/mentor/MissCountdownChip";
 import { AttemptList } from "@/components/student/SubmissionHistory";
 import { Button } from "@/components/ui/Button";
 import { cardClasses } from "@/components/ui/Card";
@@ -16,6 +17,7 @@ import { skillAverages } from "@/lib/dashboard/student";
 import { attemptsOnOtherTasks, PROFILE_STATE_LABEL, profileTaskRows, type ProfileTaskRow } from "@/lib/dashboard/profile";
 import type { StudentProfileData } from "@/lib/dashboard/profileQueries";
 import { formatIst } from "@/lib/dates/ist";
+import { MISS_LIMIT } from "@/lib/students/missLimit";
 import { typeProgress, type TypeProgress } from "@/lib/progress/typeProgress";
 import type { SubmissionView } from "@/lib/submissions/submissionDoc";
 import { TASK_TYPE_LABEL } from "@/lib/validation/task";
@@ -135,6 +137,13 @@ export function StudentProfile({
           Archived with {user.archivedBatch}: these are the tasks and numbers of that batch, kept as they were. This student
           can still sign in to read their past work but cannot submit, and is left out of the current dashboards and export.
         </Note>
+      )}
+
+      {stats && !user.archivedBatch && user.removed !== true && (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <MissCountdownChip missedCount={stats.missedCount} />
+          <span>More than {MISS_LIMIT} missed deadlines means removal from the process.</span>
+        </p>
       )}
 
       {stats?.needsAttention && !user.archivedBatch && (

@@ -12,9 +12,12 @@ import { TextLink } from "@/components/ui/TextLink";
 import { formatIst } from "@/lib/dates/ist";
 import { searchStudents, splitStudents, type StudentRow } from "@/lib/students/list";
 import { ApproveStudentButton } from "./ApproveStudentButton";
+import { MissCountdownChip } from "./MissCountdownChip";
 import { RemoveStudentButton } from "./RemoveStudentButton";
 
 function Row({ row, canEdit, onChanged }: { row: StudentRow; canEdit: boolean; onChanged: () => void }) {
+  // The miss countdown is for the current batch only: not for pending, removed or archived students.
+  const showCountdown = row.missedCount !== undefined && !row.removed && !row.archivedBatch && row.pending !== true;
   return (
     <li className={cardClasses({ className: "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" })}>
       <div className="flex min-w-0 flex-col gap-0.5 text-sm">
@@ -26,8 +29,9 @@ function Row({ row, canEdit, onChanged }: { row: StudentRow; canEdit: boolean; o
           {row.rollNo ?? "No roll number"} · {row.branch ?? "—"}
           {row.joinedAt && <> · Joined {formatIst(row.joinedAt.toISOString())}</>}
         </span>
-        {(row.removed || !row.onboarded || row.pending === true || row.archivedBatch) && (
+        {(row.removed || !row.onboarded || row.pending === true || row.archivedBatch || showCountdown) && (
           <span className="mt-1 flex flex-wrap gap-2">
+            {showCountdown && <MissCountdownChip missedCount={row.missedCount ?? 0} />}
             {row.removed && <StatusChip tone="danger">Removed</StatusChip>}
             {row.archivedBatch && !row.removed && <StatusChip tone="neutral">Archived · {row.archivedBatch}</StatusChip>}
             {row.pending === true && !row.removed && <StatusChip tone="info">Waiting for approval</StatusChip>}

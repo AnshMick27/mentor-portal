@@ -17,6 +17,8 @@ export type StudentRow = {
   archivedBatch?: string;
   /** When the account was created (first sign-in); missing on very old docs. */
   joinedAt?: Date;
+  /** Main deadlines missed, from `studentStats`; absent when the student has no stats doc (e.g. not onboarded). */
+  missedCount?: number;
 };
 
 const userDocSchema = storedUserSchema.extend({ createdAt: timestampLike.optional() });
@@ -38,6 +40,14 @@ export function toStudentRow(uid: string, data: unknown): StudentRow | undefined
     ...(branch ? { branch } : {}),
     ...(createdAt ? { joinedAt: createdAt.toDate() } : {}),
   };
+}
+
+/** Adds each student's `missedCount` (uid → count) to their row; rows without stats are left as they are. */
+export function withMissedCounts(rows: readonly StudentRow[], missed: ReadonlyMap<string, number>): StudentRow[] {
+  return rows.map((row) => {
+    const missedCount = missed.get(row.uid);
+    return missedCount === undefined ? row : { ...row, missedCount };
+  });
 }
 
 /** Case-insensitive match on name, email or roll number; blank search keeps everyone. */

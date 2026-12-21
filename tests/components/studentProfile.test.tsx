@@ -80,6 +80,19 @@ describe("StudentProfile", () => {
     expect(html).toContain('href="/mentor/students"'); // back link goes to the student list (UX-17)
   });
 
+  it("shows the miss countdown for a current student", () => {
+    const html = render();
+    expect(html).toContain("Missed 2 · 1 miss left");
+    expect(html).toContain("More than 3 missed deadlines means removal from the process.");
+  });
+
+  it("hides the miss countdown for removed or archived students", () => {
+    const removed = render({ data: { ...data, user: { ...data.user, removed: true } } });
+    expect(removed).not.toContain("miss left");
+    const archived = render({ data: { ...data, user: { ...data.user, archivedBatch: "Batch 2025" } } });
+    expect(archived).not.toContain("miss left");
+  });
+
   it("lists every task with state, attempts and full results, labelled for a mentor", () => {
     const html = render();
     expect(html).toContain("Submitted</span> · 1 of 3 attempts · Best 7.5 / 10");
