@@ -7,7 +7,7 @@ import { Note } from "@/components/ui/Note";
 import { fetchExport } from "@/lib/export/download";
 
 /** Downloads the Excel export (mentor and viewer). Fetches with the ID token, then saves the file. */
-export function ExportButton() {
+export function ExportButton({ path }: { path?: "/api/contests/export" | "/api/meetings/export" }) {
   const { getIdToken } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -15,7 +15,7 @@ export function ExportButton() {
   async function download() {
     setBusy(true);
     setError(undefined);
-    const result = await fetchExport(getIdToken);
+    const result = await fetchExport(getIdToken, fetch, path);
     if (result.ok) {
       const url = URL.createObjectURL(result.blob);
       const link = document.createElement("a");

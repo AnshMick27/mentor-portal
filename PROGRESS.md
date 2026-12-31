@@ -208,6 +208,18 @@ Goal: make the portal safe and understandable for real students, let the mentor 
   - `/student` (current batch only, when stats exist): a note above "This week" with how many more deadlines they can miss and the rule (removed from the process and the group after more than 3; late work does not count). Amber at 1 left, red alert at none left and over the limit.
   - Acceptance: render tests for each step, archived and no-stats cases. `npm run check` passes.
 
+- [x] **T55 — LeetCode contest tracker (SPEC §8.13, asked by Ansh on 2026-12-31)**
+  - Mentors add contests; students fill in questions solved and rank and see if they are improving; mentors see everyone's results, who has not answered, and the trend.
+
+- [x] **T56 — One-to-one meeting booking (SPEC §8.14, asked by Ansh on 2026-12-31)**
+  - Mentors open up to 6 slots a day each; students book; mentors see who booked and write notes that only that student (and staff) can read.
+
+- [x] **T57 — Contests fetched from LeetCode, Excel for contests and meetings (asked by Ansh on 2026-12-31)**
+  - The nightly job adds contests; "Fetch from LeetCode now" and adding by hand stay as backups. Export Excel on both mentor pages.
+
+- [ ] 🔒 **H14 — Put T55 and T56 live (Ansh)**
+  - `firebase deploy --only firestore:rules,firestore:indexes` first (wait until the new `meetingSlots` index says Enabled), then push so Vercel deploys the app.
+
 - [ ] **T36 — Launch fixes**
   - Turn each "Launch feedback" line into a small task (T36a, T36b, …) in this list, most serious first, then do them one per iteration. Anything that would need a new feature or a SPEC change goes to "Questions for Ansh" instead.
   - Acceptance: per sub-task, as written when it is split.
@@ -569,6 +581,9 @@ Goal: students and mentors can log in with college Google accounts, get the righ
 - 2026-12-15 — T53 — Progress on a repeated task type (SPEC §8.12): pure `lib/progress/typeProgress.ts` (same-type tasks by due date up to this one, best counted attempt each, change since the previous, criteria matched by name ignoring case/spaces with up/down/same/new, coding tests passed, last time's improvement points), `components/progress/TypeProgress.tsx` ("Your progress in <type>" / mentor "Progress in <type>", trend chips in words, headings follow the section level). Student task page: `loadTypeHistory` (tasks the student can see + `ownSubmissionsOfTypeQuery`, uid + type equality, no index, no rules change) merged with the live attempts of this task; block above the attempt history; a failed load just hides it. Mentor profile: the block inside each task row, from the attempts already loaded (an older task beyond the loaded pages is left out until "Load older attempts"). Changed from the first plan with the reason in SPEC: last time's points are listed, not matched as worked on / still open, because the AI rewords them. 10 unit/render tests, 1 rules test. Not yet looked at signed in.
 - 2026-12-21 — T54 — Miss countdown: `lib/students/missLimit.ts` (limit 3: "Missed 1 · 2 misses left", "Missed 2 · 1 miss left" (amber), "Missed 3 · no misses left" (red), "Over the limit: missed 4 (more than 3)" (red)) from `studentStats.missedCount`; chip on each active student on `/mentor/students` (`loadStudentList` also reads `studentStats`, ~50 more reads) and on the student profile with "More than 3 missed deadlines means removal from the process." Nothing removes students automatically. 8 unit/render tests. Not yet looked at signed in.
 - 2026-12-21 — T54b — Student miss countdown: `studentMissMessage` in `lib/students/missLimit.ts` and a `Note` at the top of the student home ("Missed 1: you can miss 2 more deadlines", "You have missed 3 deadlines: no misses left", over the limit → "Talk to your mentor."); hidden for archived students and without stats. The student list now queries `studentStats` itself instead of importing the mentor dashboard queries (that import slowed the Students page test enough to time out under the full suite). 3 render tests. Not yet looked at signed in.
+
+- 2026-12-31 — T55, T56 — Contest tracker and one-to-one meetings (SPEC §8.13, §8.14, edited for this request): `lib/contests/`, `lib/meetings/`, `app/api/contests`, `app/api/meetings`, Contests and Meetings tabs for students and staff, booked meetings on the mentor dashboard, both on the student profile, archive and privacy page updated. New rules for `contests`, `contestResults`, `meetingSlots` and one new index. Decided by Ansh: students enter contest results; mentors open slots; 6 a day per mentor; the student can read their own notes. Chosen while building: one coming meeting per student at a time.
+- 2026-12-31 — T57 — `lib/contests/leetcode.ts` + `sync.ts` (public contest list, nightly cron and `POST /api/contests/sync`), `lib/export/activity.ts` + `xlsx.ts` (contest and meeting workbooks). Archiving now leaves contests that have not started for the next batch.
 
 ## Blockers
 (none)

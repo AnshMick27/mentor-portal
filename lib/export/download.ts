@@ -10,18 +10,19 @@ export function filenameFromDisposition(header: string | null): string {
 export type DownloadResult = { ok: true; blob: Blob; filename: string } | { ok: false; message: string };
 
 /**
- * GET /api/export with the user's ID token (a plain link can't send it). Never throws; errors come back as
+ * GET an Excel route (`path`) with the user's ID token (a plain link can't send it). Never throws; errors come back as
  * the server's plain-English message.
  */
 export async function fetchExport(
   getIdToken: () => Promise<string | null>,
   fetchImpl: typeof fetch = fetch,
+  path = "/api/export",
 ): Promise<DownloadResult> {
   let response: Response;
   try {
     const token = await getIdToken();
     if (!token) return { ok: false, message: "Please sign in again." };
-    response = await fetchImpl("/api/export", { headers: { authorization: `Bearer ${token}` } });
+    response = await fetchImpl(path, { headers: { authorization: `Bearer ${token}` } });
   } catch {
     return { ok: false, message: "Could not reach the server. Check your connection and try again." };
   }

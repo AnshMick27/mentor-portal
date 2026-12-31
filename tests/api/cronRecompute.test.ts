@@ -3,11 +3,14 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/cron/recompute/route";
 import { checkCronAuth } from "@/lib/cron/cronAuth";
+import { syncContests, syncContestsQuietly } from "@/lib/contests/sync";
 import { recomputeAll } from "@/lib/stats/recompute";
 
 const env = vi.hoisted(() => ({ CRON_SECRET: "cron-secret-123" as string | undefined }));
 vi.mock("@/lib/config/env", () => ({ getServerEnv: () => env }));
 vi.mock("@/lib/stats/recompute", () => ({ recomputeAll: vi.fn() }));
+
+vi.mock("@/lib/contests/leetcode", () => ({ fetchLeetCodeContests: vi.fn(async () => { throw new Error("blocked"); }) }));
 
 const recomputeMock = vi.mocked(recomputeAll);
 
@@ -61,6 +64,12 @@ describe("GET /api/cron/recompute", () => {
     expect(status).toBe(200);
     expect(body).toEqual({ students: 6, tasks: 3 });
     expect(recomputeMock).toHaveBeenCalledOnce();
+  });
+
+  it("does not mind LeetCode being unreachable", async () => {
+    await expect(syncContests()).rejects.toThrow("blocked");
+    await expect(syncContestsQuietly()).resolves.toBeUndefined();
+    expect((await call("Bearer cron-secret-123")).status).toBe(200);
   });
 
   it("500s without details when the recompute fails", async () => {

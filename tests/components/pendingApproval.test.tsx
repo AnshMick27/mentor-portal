@@ -48,7 +48,7 @@ describe("guards for a student waiting for approval (T48)", () => {
 
   it("shows no student links in the header while waiting", () => {
     expect(navItemsFor(pending)).toEqual([]);
-    expect(navItemsFor(student).map((item) => item.href)).toEqual(["/student", "/student/tasks"]);
+    expect(navItemsFor(student).map((item) => item.href)).toEqual(["/student", "/student/tasks", "/student/contests", "/student/meetings"]);
   });
 });
 

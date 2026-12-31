@@ -12,11 +12,15 @@ type NavItem = { href: string; label: string };
 const STUDENT_NAV: NavItem[] = [
   { href: "/student", label: "Home" },
   { href: "/student/tasks", label: "My tasks" },
+  { href: "/student/contests", label: "Contests" },
+  { href: "/student/meetings", label: "Meetings" },
 ];
 const STAFF_NAV: NavItem[] = [
   { href: "/mentor", label: "Dashboard" },
   { href: "/mentor/tasks", label: "Tasks" },
   { href: "/mentor/students", label: "Students" },
+  { href: "/mentor/contests", label: "Contests" },
+  { href: "/mentor/meetings", label: "Meetings" },
 ];
 
 /** Main links for this user; none for a student who has not finished onboarding or is waiting for approval (those pages would redirect). */
@@ -67,7 +71,7 @@ export function AppHeader({ profile }: { profile: UserProfile }) {
       </div>
       {items.length > 0 && (
         <nav aria-label="Main">
-          <ul className="mx-auto flex w-full max-w-5xl gap-4 px-4 sm:gap-6 sm:px-6">
+          <ul className="mx-auto flex w-full max-w-5xl gap-4 overflow-x-auto px-4 sm:gap-6 sm:px-6">
             {items.map((item) => {
               const current = isCurrent(item.href, pathname, items);
               return (
@@ -75,7 +79,7 @@ export function AppHeader({ profile }: { profile: UserProfile }) {
                   <Link
                     href={item.href}
                     aria-current={current ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center border-b-2 text-sm transition-colors ${
+                    className={`inline-flex min-h-11 items-center border-b-2 text-sm whitespace-nowrap transition-colors ${
                       current
                         ? "border-primary font-semibold text-foreground dark:border-link"
                         : "border-transparent text-muted hover:text-foreground"

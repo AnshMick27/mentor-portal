@@ -36,10 +36,10 @@ const currentLink = (html: string) => /<a [^>]*aria-current="page"[^>]*>([^<]+)<
 const brandHref = (html: string) => /<a [^>]*href="([^"]+)"[^>]*>CDC Mentor Portal<\/a>/.exec(html)?.[1];
 
 describe("AppHeader navigation (T35b)", () => {
-  it("students see Home and My tasks, and the brand goes to their home", () => {
+  it("students see Home, My tasks, Contests and Meetings, and the brand goes to their home", () => {
     const html = render({}, "/student");
     expect(html).toContain('<nav aria-label="Main"');
-    expect(navLinks(html)).toEqual(["Home", "My tasks"]);
+    expect(navLinks(html)).toEqual(["Home", "My tasks", "Contests", "Meetings"]);
     expect(brandHref(html)).toBe("/student");
     expect(currentLink(html)).toBe("Home");
   });
@@ -49,9 +49,9 @@ describe("AppHeader navigation (T35b)", () => {
     expect(currentLink(render({}, "/student/tasks/abc123"))).toBe("My tasks");
   });
 
-  it.each(["mentor", "viewer"] as const)("%s sees Dashboard, Tasks and Students", (role) => {
+  it.each(["mentor", "viewer"] as const)("%s sees Dashboard, Tasks, Students, Contests and Meetings", (role) => {
     const html = render({ role }, "/mentor");
-    expect(navLinks(html)).toEqual(["Dashboard", "Tasks", "Students"]);
+    expect(navLinks(html)).toEqual(["Dashboard", "Tasks", "Students", "Contests", "Meetings"]);
     expect(brandHref(html)).toBe("/mentor");
     expect(currentLink(html)).toBe("Dashboard");
   });

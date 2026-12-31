@@ -126,7 +126,10 @@ Once anyone has submitted, a task's type and problem slug are locked; to change 
 - **Nightly stats** run at 00:30 IST (Vercel cron `/api/cron/recompute`) so missed deadlines are counted.
   Run it by hand after fixing data: Vercel → Settings → **Cron Jobs → Run**. Its log line reads
   "Nightly stats recompute: N students, M tasks".
-- **Excel export**: `/mentor` → **Export Excel** (mentor and viewer).
+- **LeetCode contests** are added by the same nightly job. If one is missing, press **Fetch from LeetCode now** on
+  `/mentor/contests`, or add it by hand there.
+- **Excel export**: `/mentor` → **Export Excel** (mentor and viewer). Contests and one-to-one meetings (with notes)
+  have their own **Export Excel** on `/mentor/contests` and `/mentor/meetings`.
 - **Leaderboard**: off by default; switch at the bottom of `/mentor`.
 
 ### Removing a student who is not your mentee
@@ -147,8 +150,8 @@ this way (see §6).
 Archiving (SPEC §8.11) keeps everything but takes the old batch out of every dashboard, stat, leaderboard and export.
 Old students can still sign in and read their past tasks and feedback; they cannot submit.
 
-1. Download the **Excel export** from `/mentor` and keep it somewhere private. After archiving, the export holds only
-   the new batch, so this file is the batch's record (it is also the copy the yearly deletion below relies on).
+1. Download the **Excel export** from `/mentor`, `/mentor/contests` and `/mentor/meetings` and keep them somewhere private. After archiving, the exports hold only
+   the new batch, so these files are the batch's record (they are also the copy the yearly deletion below relies on).
 2. Approve or remove everyone in "Waiting for approval" who belongs to the old batch: pending students are NOT archived
    (they are usually the next batch signing up early).
 3. Press **Archive this batch** on `/mentor` and give it a name such as `Batch 2026`. Every task (drafts too) and every
@@ -162,7 +165,7 @@ calendar reminder one year after each batch's graduation, then:
 
 1. Find the Excel export you downloaded before archiving the batch (it is the only copy left afterwards).
 2. Firebase console → Firestore: for every student of that batch, delete their `users/{uid}` and
-   `studentStats/{uid}` (or `archivedStudentStats/{uid}`) docs and every `submissions` and `drafts` doc with their `uid`,
+   `studentStats/{uid}` (or `archivedStudentStats/{uid}`) docs, every `submissions`, `drafts` and `contestResults` doc with their `uid`, and every `meetingSlots` doc with their `studentUid`,
    plus the batch's archived `tasks` (`archivedBatch` = its name) with their `taskStats` and `taskSecrets`. The portal has no bulk-delete button:
    for a whole batch, ask Claude for a one-off script that runs against the real project after you check its
    list of students.

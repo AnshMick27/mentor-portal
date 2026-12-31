@@ -3,6 +3,7 @@
 import { use, useCallback, useState } from "react";
 import { useSignedInProfile } from "@/components/auth/AuthProvider";
 import { RemoveStudentButton } from "@/components/mentor/RemoveStudentButton";
+import { StudentActivity } from "@/components/mentor/StudentActivity";
 import { StudentProfile } from "@/components/mentor/StudentProfile";
 import { QueryStatus, Refreshing } from "@/components/QueryStatus";
 import { Note } from "@/components/ui/Note";
@@ -55,6 +56,7 @@ function LoadedProfile({ data, onChanged }: { data: StudentProfileData; onChange
         hasMore={pages.cursor !== undefined}
         loadingMore={loadingMore}
         onLoadMore={() => void loadMore()}
+        activity={<StudentActivity uid={data.uid} archivedBatch={data.user.archivedBatch} />}
         actions={
           // An archived student's access stays as their batch left it (T52b).
           viewer.role === "mentor" && !(data.user.archivedBatch && data.user.removed !== true) ? (

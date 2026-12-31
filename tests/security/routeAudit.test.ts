@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import * as archiveSchemas from "@/lib/archive/archivePlan";
 import * as configSchemas from "@/lib/validation/config";
+import * as contestSchemas from "@/lib/validation/contest";
+import * as meetingSchemas from "@/lib/validation/meeting";
 import * as onboardingSchemas from "@/lib/validation/onboarding";
 import * as submissionSchemas from "@/lib/validation/submission";
 import * as taskSchemas from "@/lib/validation/task";
@@ -38,7 +40,7 @@ function handlers(source: string): { method: string; body: string }[] {
   return out;
 }
 
-const schemas: Record<string, unknown> = { ...archiveSchemas, ...configSchemas, ...onboardingSchemas, ...submissionSchemas, ...taskSchemas };
+const schemas: Record<string, unknown> = { ...archiveSchemas, ...configSchemas, ...contestSchemas, ...meetingSchemas, ...onboardingSchemas, ...submissionSchemas, ...taskSchemas };
 
 /** True for a zod object that rejects unknown keys (strictObject), looking through refinements and pipes. */
 function isStrict(schema: z.ZodType): boolean {

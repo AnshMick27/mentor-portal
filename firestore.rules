@@ -74,6 +74,26 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // LeetCode contests (SPEC §8.13): names and dates only, nothing about anyone.
+    match /contests/{contestId} {
+      allow read: if isProvisioned();
+      allow write: if false;
+    }
+
+    match /contestResults/{resultId} {
+      allow read: if isStaff() || (isProvisioned() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // One-to-one meetings (SPEC §8.14). A free slot names no student. Once booked, only that student and staff can
+    // read it, notes included; no other student can.
+    match /meetingSlots/{slotId} {
+      allow read: if isStaff()
+        || (isProvisioned() && resource.data.get('studentUid', '') == request.auth.uid)
+        || (isProvisioned() && archivedBatch() == '' && resource.data.status == 'open');
+      allow write: if false;
+    }
+
     match /config/{docId} {
       allow read: if isStaff();
       allow write: if false;

@@ -5,6 +5,7 @@ import { useSignedInProfile } from "@/components/auth/AuthProvider";
 import { ArchiveBatch } from "@/components/mentor/ArchiveBatch";
 import { ExportButton } from "@/components/mentor/ExportButton";
 import { LeaderboardSetting } from "@/components/mentor/LeaderboardSetting";
+import { BookedMeetings } from "@/components/meetings/BookedMeetings";
 import { MentorDashboard } from "@/components/mentor/MentorDashboard";
 import { QueryStatus } from "@/components/QueryStatus";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -30,6 +31,7 @@ export default function MentorHomePage() {
         ) : (
           <QueryStatus state={state} onRetry={reload} loadingLabel="Loading the dashboard…" />
         )}
+        <BookedMeetings />
         {profile.role === "mentor" && <LeaderboardSetting />}
         {profile.role === "mentor" && <ArchiveBatch onArchived={reload} />}
       </div>

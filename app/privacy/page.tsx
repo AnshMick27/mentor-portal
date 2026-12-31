@@ -29,6 +29,11 @@ export default function PrivacyPage() {
             feedback and score you got for each attempt.
           </li>
           <li>Numbers worked out from your attempts: tasks submitted and missed, and your average scores.</li>
+          <li>The LeetCode contest results you type in: questions solved and rank.</li>
+          <li>
+            The one-to-one meetings you book: the time, what you wanted to talk about, whether it happened, and your
+            mentor&apos;s notes.
+          </li>
           <li>
             For code and introductions, a few counts about how the answer was written: how many characters you typed,
             how many pastes were refused, how fast you typed, how long you were away from the page, and how long the
@@ -44,7 +49,9 @@ export default function PrivacyPage() {
           <li>You can see your own tasks, attempts, feedback and progress.</li>
           <li>Your mentors can see everyone&apos;s attempts, scores and feedback, to guide you.</li>
           <li>CDC leadership can see the same, read-only, including a spreadsheet export of scores.</li>
+          <li>You, your mentors and CDC leadership can read the notes of your one-to-one meetings.</li>
           <li>Other students cannot see your work or your scores.</li>
+          <li>They cannot see your contest results or your meetings either.</li>
         </ul>
       </Section>
 

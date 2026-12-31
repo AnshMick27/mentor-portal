@@ -34,6 +34,7 @@ In scope:
 5. Mentee dashboard (student home screen)
 6. Mentor dashboard (plus read-only viewer access) with Excel export
 7. Answer integrity: pasting is blocked in the code and intro boxes, and mentors see warning signs and similar-submission reports (§8.9)
+8. LeetCode contest tracker (§8.13) and one-to-one meeting booking (§8.14)
 
 Out of scope for v1: audio intros, notifications/email, file storage of any kind, public leaderboard by default.
 
@@ -143,6 +144,18 @@ updatedAt
 
 `taskStats/{taskId}`: `submittedCount, notSubmittedUids[], avgScore, updatedAt, similarPairs?: {uidA, uidB, submissionIdA, submissionIdB, percent}[]` (code and intro tasks; see §8.9)
 
+`contests/{kind-number}` (e.g. `weekly-480`): `kind: "weekly"|"biweekly", number, startsAt, createdBy, createdAt, archivedBatch?, archivedAt?` (§8.13)
+
+`contestResults/{uid}_{contestId}`: `uid, contestId, participated, solved? (0–4), rank?, createdAt, updatedAt` (§8.13)
+
+`meetingSlots/{slotId}` (§8.14)
+```
+mentorUid, mentorName, date (IST day, YYYY-MM-DD), startsAt, minutes, place?, createdAt,
+status: "open"|"booked"|"done"|"missed"|"cancelled",
+studentUid?, studentName?, studentRollNo?, topic?, bookedAt?   // never present on an open slot
+notes?, recordedAt?, cancelledAt?
+```
+
 `config/app`: `leaderboardEnabled: boolean (default false)`
 
 Scoring rule (same scale everywhere): best score across a student's on-time attempts counts for the task. Late attempts get feedback but never count: no score in stats, averages, leaderboard or export, and the task still counts as missed.
@@ -159,6 +172,8 @@ Needs-attention rule: missed ≥ 2 of the last 4 tasks that are past due, OR ave
    - `tasks`: any provisioned, not archived user if `status == "published"`; an archived student if `status == "archived"` and the task's `archivedBatch` equals their own; mentor/viewer see all.
    - `submissions`: only the owning student, or mentor/viewer.
    - `studentStats/{uid}` and `archivedStudentStats/{uid}`: that student, or mentor/viewer.
+   - `contests`: any provisioned user. `contestResults`: only the owning student, or mentor/viewer.
+   - `meetingSlots`: mentor/viewer; the student who booked it; and, only while it is `open`, any provisioned student who is not archived.
    - `taskStats`, `config`: mentor/viewer only (students read `config/app` only if needed for leaderboard flag — expose via API instead).
    - "Provisioned user" = a `users/{uid}` doc exists (created by the server only after the domain check), is not `removed` and is not `pendingApproval`. A removed or pending user reads nothing; `requireUser` refuses a removed user (403) and a pending one (403) on every route except onboarding. An archived student is provisioned (reads their own user doc, submissions and stats, §8.11) but `requireUser` refuses them (403) on every route except `/api/me`.
    - Everything else: denied.
@@ -246,6 +261,22 @@ A web page cannot stop a student retyping an answer from another device, so the 
 - Contents: the best score of each task of that type, oldest first, with the change since the previous one ("+1.5 since <task>"); for AI tasks, each criterion (matched by name) with its score now and last time, marked up, down or same; for coding tasks, tests passed now and last time; and last time's "improvements" points ("Last time you were asked to work on"). The AI rewords its feedback each time, so the portal does not claim which points were worked on; the criterion changes show that.
 - Only counted attempts are compared (late and failed attempts never are, §6). With no earlier counted task of that type nothing is shown.
 - Student: on their task page, under the latest feedback. Mentors and viewers: the same block on each task in the student profile (`/mentor/students/[uid]`). Archived students see it on their archived tasks.
+
+### 8.13 LeetCode contest tracker
+- Contests are added automatically: the nightly cron reads LeetCode's public contest list and adds the weekly and biweekly contests of the last 14 and next 8 days that are missing. A mentor can run the same fetch from `/mentor/contests` (`POST /api/contests/sync`). LeetCode's list is not a documented API: if it fails, nothing else is affected and a mentor can add a contest by hand (weekly Sunday 08:00 IST, biweekly Saturday 20:00 IST, 90 minutes). A contest can be deleted only while nobody has answered.
+- After it ends every student is asked, on their home screen for two weeks and on `/student/contests`, for the questions they solved in that contest (0–4) and their rank, or "I did not take part". They can correct it later. Results are self-reported; only the contest list comes from LeetCode, and nothing about students is sent to it.
+- Trend: the latest contests taken (up to 3) against the same number before them. More questions solved on average = improving, fewer = slipping; when equal, the average rank decides (lower is better; within 5% = steady). It needs two contests. Charts show questions solved and rank separately.
+- Mentors and viewers see, for the latest 8 contests, each student's result, who did not take part and who has not answered, plus each student's trend; the student profile has the full history. Contest results never change scores, stats, the leaderboard or the main export.
+- Excel (`GET /api/contests/export`, mentor and viewer), current batch: "Students" (totals, averages, best rank, trend) and "All results".
+- Archiving a batch archives the contests already started, so the next batch starts without them. Archived students keep read-only access to theirs.
+
+### 8.14 One-to-one meetings
+- A mentor opens slots on `/mentor/meetings`: a day, up to six start times (IST), a length (15–60 min) and an optional place or link. At most 6 slots a day per mentor (cancelled ones do not count), in the future, not overlapping. The server enforces this in a transaction.
+- Students see every mentor's free slots on `/student/meetings` and book one with a topic. A student holds one coming meeting at a time. A student's cancel frees the slot; a mentor's cancel marks it cancelled, and the student still sees it. Neither works after the start.
+- Mentors and viewers see who booked (name, roll number, topic) on the Meetings page, on the mentor dashboard and on the student profile. There are no emails or notifications.
+- Once a meeting has started, its own mentor records whether it happened and writes notes, which can be edited later. The notes can be read by that student, mentors and viewers, never by other students.
+- Excel (`GET /api/meetings/export`, mentor and viewer), current batch: "Meetings" (who, when, topic, status, notes) and "Students" (times met, did not come, last and next).
+- Archived students keep read-only access to their own meetings.
 
 ## 9. Code judge (GitHub Actions)
 

@@ -1,6 +1,7 @@
 import "server-only";
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 import { formatIst, formatIstShortDate, toIstInputValue } from "@/lib/dates/ist";
+import { newWorkbook, styleHeader, workbookBytes } from "@/lib/export/xlsx";
 import { verdictLabel } from "@/lib/submissions/judgeDisplay";
 import type { JudgeResult } from "@/lib/validation/submission";
 import { TASK_TYPE_LABEL, type TaskType } from "@/lib/validation/task";
@@ -38,7 +39,7 @@ export type ExportInput = { students: ExportStudent[]; tasks: ExportTask[]; resu
 
 export const SHEET_NAMES = { students: "Students", taskStatus: "Task status", results: "All results" } as const;
 
-export const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+export { XLSX_CONTENT_TYPE } from "@/lib/export/xlsx";
 
 /** `mentor-portal-YYYY-MM-DD.xlsx`, dated in IST. */
 export function exportFilename(now: Date): string {
@@ -57,12 +58,6 @@ export function bestScores(results: readonly ExportResult[]): Map<string, number
     if (current === undefined || result.score > current) best.set(key, result.score);
   }
   return best;
-}
-
-/** Bold, frozen header row so the sheet stays readable when scrolled. */
-function styleHeader(sheet: ExcelJS.Worksheet): void {
-  sheet.getRow(1).font = { bold: true };
-  sheet.views = [{ state: "frozen", ySplit: 1 }];
 }
 
 function addStudentsSheet(book: ExcelJS.Workbook, students: ExportStudent[]): void {
@@ -174,17 +169,11 @@ function addResultsSheet(book: ExcelJS.Workbook, input: ExportInput, students: E
 
 /** SPEC.md §8.6 export: three sheets, students by name, published tasks by due date. Returns xlsx bytes. */
 export async function buildExportWorkbook(input: ExportInput, now: Date): Promise<Uint8Array<ArrayBuffer>> {
-  const book = new ExcelJS.Workbook();
-  book.creator = "CDC Mentor Portal";
-  book.created = now;
+  const book = newWorkbook(now);
   const students = [...input.students].sort(byName);
   const tasks = [...input.tasks].sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
   addStudentsSheet(book, students);
   addTaskStatusSheet(book, students, tasks, bestScores(input.results));
   addResultsSheet(book, input, students);
-  // Copy into a plain ArrayBuffer-backed array, which `new Response(...)` accepts as a body.
-  const written = new Uint8Array(await book.xlsx.writeBuffer());
-  const bytes = new Uint8Array(new ArrayBuffer(written.byteLength));
-  bytes.set(written);
-  return bytes;
+  return workbookBytes(book);
 }

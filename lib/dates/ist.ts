@@ -29,6 +29,26 @@ export function formatIstShortDate(time: number): string {
   return Number.isNaN(time) ? "—" : istShortDateFormatter.format(new Date(time));
 }
 
+const istDayFormatter = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** e.g. "Sun, 4 Jan 2026" — the IST calendar day. */
+export function formatIstDay(at: Date): string {
+  return Number.isNaN(at.getTime()) ? "—" : istDayFormatter.format(at);
+}
+
+const istTimeFormatter = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
+
+/** e.g. "10:30 am" — the IST time, for lists already grouped under a day. */
+export function formatIstTime(at: Date): string {
+  return Number.isNaN(at.getTime()) ? "—" : istTimeFormatter.format(at);
+}
+
 /** ISO instant → `YYYY-MM-DDTHH:mm` in IST, the value format of `<input type="datetime-local">`. */
 export function toIstInputValue(iso: string): string {
   const time = Date.parse(iso);

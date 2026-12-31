@@ -87,6 +87,7 @@ export function StudentProfile({
   hasMore,
   loadingMore,
   onLoadMore,
+  activity,
   actions,
 }: {
   data: StudentProfileData;
@@ -96,6 +97,8 @@ export function StudentProfile({
   loadingMore: boolean;
   onLoadMore: () => void;
   /** Mentor-only controls (Remove / Restore), shown under the student's details. */
+  /** Contests and one-to-one meetings (§8.13, §8.14), shown after the tasks. */
+  activity?: ReactNode;
   actions?: ReactNode;
 }) {
   const { user, stats } = data;
@@ -180,6 +183,8 @@ export function StudentProfile({
           </Button>
         )}
       </Section>
+
+      {activity}
 
       {actions && (
         <Section title="Access">

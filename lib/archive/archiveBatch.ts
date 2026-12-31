@@ -37,6 +37,8 @@ export async function archiveBatch(label: string, mentorUid: string, now = new D
     studentCount += await archiveStudents(db, uids, label, mentorUid, at);
   }
 
+  await archiveContests(db, label, at);
+
   await recomputeAllAfter(`POST /api/archive (${label})`);
   return { label, tasks: taskCount, students: studentCount };
 }
@@ -53,6 +55,21 @@ async function archiveTasks(db: Firestore, ids: readonly string[], label: string
     });
     return count;
   });
+}
+
+/** Contests move with the batch (SPEC.md §8.13), so the next batch is not asked about old ones. Those still to come stay. */
+async function archiveContests(db: Firestore, label: string, at: Timestamp): Promise<void> {
+  const snapshot = await db.collection("contests").get();
+  const ids = snapshot.docs.filter((doc) => !doc.data().archivedBatch && doc.data().startsAt.toMillis() <= at.toMillis()).map((doc) => doc.id);
+  for (const run of chunk(ids, TASKS_PER_RUN)) {
+    await db.runTransaction(async (tx) => {
+      const refs = run.map((id) => db.collection("contests").doc(id));
+      const snapshots = await Promise.all(refs.map((ref) => tx.get(ref)));
+      snapshots.forEach((doc, i) => {
+        if (doc.exists && !doc.data()?.archivedBatch) tx.update(refs[i], { archivedBatch: label, archivedAt: at });
+      });
+    });
+  }
 }
 
 async function archiveStudents(
